@@ -53,11 +53,11 @@
       <h2>📝 تسجيل كراء جديد (+18 سنة)</h2>
       <input id="pendId" type="hidden">
       <label>اختر الجهاز المتاح</label><select id="rCon"></select>
-      <label>الاسم واللقب للزبون</label><input id="rName" placeholder="الاسم واللقب للزبون">
       <div class="row">
-        <div><label>رقم بطاقة التعريف</label><input id="rNid" placeholder="رقم بطاقة التعريف"></div>
-        <div><label>تاريخ الميلاد (+18)</label><input id="rDob" type="date" value="2000-01-01" onchange="checkAge()"></div>
+        <div><label>الاسم</label><input id="rFirstName" placeholder="اسم الزبون"></div>
+        <div><label>اللقب</label><input id="rLastName" placeholder="لقب الزبون"></div>
       </div>
+      <label>تاريخ الميلاد (+18)</label><input id="rDob" type="date" value="2000-01-01" onchange="checkAge()">
       <div id="ageWarn" class="warn">🚫 قاصر (أقل من 18 سنة) — ممنوع الكراء!</div>
       <div id="blWarn" class="warn"></div>
       <label>🪪 صورة بطاقة التعريف الوطنية</label>
@@ -99,7 +99,7 @@
       </div>
       <div class="card">
         <h2>🚫 القائمة السوداء</h2>
-        <input id="bNid" placeholder="رقم بطاقة التعريف"><input id="bName" placeholder="الاسم"><input id="bReas" placeholder="السبب">
+        <input id="bPhone" inputmode="tel" placeholder="رقم هاتف الزبون"><input id="bName" placeholder="الاسم واللقب"><input id="bReas" placeholder="السبب">
         <button class="red" onclick="addBl()">إضافة للقائمة السوداء</button>
       </div>
     </div>
@@ -146,24 +146,24 @@ async function load() {
     $('statsBox').innerHTML = `زيارات اليوم: <b>${state.stats.today}</b> | الإجمالي: <b>${state.stats.total}</b><br>الأكثر طلباً: <b>${top}</b>`;
     $('pendCard').style.display = state.pending.length ? 'block' : 'none';
     $('pendList').innerHTML = state.pending.map(p => `<div style="border-bottom:1px solid #263850;padding:10px 0"><div class="row"><div><b>${p.customer_name}</b> (${p.phone}) — ${p.c_label} (${p.duration_label})<br><small style="color:#cbd5e1">${p.address}</small></div><button class="green" style="width:auto" onclick='fillPend(${JSON.stringify(p)})'>تجهيز الكراء</button></div>${p.id_image ? `<img src="${p.id_image}" style="max-height:110px;border-radius:8px;margin-top:6px;border:1px solid #38bdf8">` : ''}</div>`).join('');
-    $('conGrid').innerHTML = state.consoles.map(c => { const ok = c.status === 'available'; const gps = (c.lat && c.lng) ? `<a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" style="color:#38bdf8">📍 GPS</a>` : ''; return `<div class="con ${ok?'':'rented'}"><div class="row" style="justify-content:space-between"><b>${c.label} (${c.model})</b><span class="badge ${ok?'b-ok':'b-no'}">${ok?'🟢 متاح':'🔴 محجوز'}</span></div><small style="color:#cbd5e1">SN: ${c.serial}</small>${ok ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${c.id})">+ اختيار للكراء</button>` : `<div style="font-size:13px;margin-top:8px">الزبون: <b>${c.customer_name}</b> (${c.r_phone})<br>السكن: ${c.address} ${gps}<br>المسؤول: ${c.staff_name}</div><div class="row"><a href="/receipt?code=${c.receipt_code}" target="_blank"><button type="button" class="ghost" style="width:100%">🖨️ الوصل</button></a><button class="green" onclick="retCon(${c.id})">إرجاع</button></div>`}</div>`; }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز</p>';
+    $('conGrid').innerHTML = state.consoles.map(c => { const ok = c.status === 'available'; const gps = (c.lat && c.lng) ? `<a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" style="color:#38bdf8">📍 GPS</a>` : ''; return `<div class="con ${ok?'':'rented'}"><div class="row" style="justify-content:space-between"><b>${c.label} (${c.model})</b><span class="badge ${ok?'b-ok':'b-no'}">${ok?'🟢 متاح':'🔴 محجوز'}</span></div><small style="color:#cbd5e1">SN: ${c.serial}</small>${ok ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${c.id})">+ اختيار للكراء</button>` : `<div style="font-size:13px;margin-top:8px">الزبون: <b>${c.customer_name}</b> (${c.r_phone})<br>السكن: ${c.address} ${gps}<br>المسؤول: ${c.staff_name}</div>${c.id_image ? `<div style="margin-top:8px"><small>صورة بطاقة التعريف:</small><br><img src="${c.id_image}" alt="صورة بطاقة التعريف" style="max-width:100%;max-height:130px;border-radius:8px;border:1px solid #38bdf8"></div>` : ''}<div class="row"><a href="/receipt?code=${c.receipt_code}" target="_blank"><button type="button" class="ghost" style="width:100%">🖨️ الوصل</button></a><button class="green" onclick="retCon(${c.id})">إرجاع</button></div>`}</div>`; }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز</p>';
     const avail = state.consoles.filter(c => c.status === 'available');
     $('rCon').innerHTML = avail.map(c => `<option value="${c.id}">${c.label} (${c.model})</option>`).join('') || '<option value="">كل الأجهزة محجوزة</option>';
     calcPrice();
     $('staffList').innerHTML = state.staff.map(s => `<div class="row" style="border-top:1px solid #263850;padding:6px 0"><span>${s.first_name} ${s.last_name} (${s.phone})</span><button class="ghost" onclick="togStaff(${s.id})">${s.active?'تجميد':'تفعيل'}</button></div>`).join('');
   } catch (e) { toast(e.message); }
 }
-function fillPend(p) { $('pendId').value = p.id; $('rCon').value = p.console_id; $('rName').value = p.customer_name; $('rPhone').value = p.phone; $('rAddr').value = p.address; $('rDeliv').value = p.delivery_mode; $('rDob').value = p.birth_date || '2000-01-01'; checkAge(); if (p.id_image) { adminIdImg = p.id_image; $('rIdPrev').src = p.id_image; $('rIdPrev').style.display = 'block'; } $('rPrice').value = p.price_dzd; if (p.lat && p.lng) setPin(p.lat, p.lng); $('rNid').focus(); }
-function pickCon(id) { $('pendId').value=''; $('rCon').value = id; calcPrice(); $('rName').focus(); }
+function fillPend(p) { $('pendId').value = p.id; $('rCon').value = p.console_id; const parts = String(p.customer_name || '').trim().split(/\s+/); const inferredFirst = parts.shift() || ''; const inferredLast = parts.join(' '); $('rFirstName').value = p.first_name || inferredFirst; $('rLastName').value = p.last_name || inferredLast; $('rPhone').value = p.phone; $('rAddr').value = p.address; $('rDeliv').value = p.delivery_mode; $('rDob').value = p.birth_date || '2000-01-01'; checkAge(); if (p.id_image) { adminIdImg = p.id_image; $('rIdPrev').src = p.id_image; $('rIdPrev').style.display = 'block'; } $('rPrice').value = p.price_dzd; if (p.lat && p.lng) setPin(p.lat, p.lng); $('rFirstName').focus(); }
+function pickCon(id) { $('pendId').value=''; $('rCon').value = id; calcPrice(); $('rFirstName').focus(); }
 function calcPrice() { const c = state?.consoles?.find(x => x.id == $('rCon').value); if (!c) return; const h = Number($('rDur').value); $('rPrice').value = h === 2 ? c.price_hour * 2 : (h === 12 ? c.price_night : c.price_day); }
-$('rNid').onblur = async () => { const d = await api('/api/check-id?nid=' + encodeURIComponent($('rNid').value)).catch(() => ({})); if (d.blacklisted) { $('blWarn').style.display = 'block'; $('blWarn').textContent = '⚠️ قائمة سوداء: ' + d.blacklisted.reason; } else $('blWarn').style.display = 'none'; };
-async function rentNow() { if (!checkAge()) { $('ageWarn').style.display = 'block'; return; } try { const durSel = $('rDur'); const d = await api('/api/rent', { pending_id: Number($('pendId').value || 0), console_id: Number($('rCon').value), customer_name: $('rName').value, national_id: $('rNid').value, birth_date: $('rDob').value, phone: $('rPhone').value, address: $('rAddr').value, lat: selLat, lng: selLng, delivery_mode: $('rDeliv').value, accessories: $('rAcc').value, hours: Number(durSel.value), duration_label: durSel.options[durSel.selectedIndex].text, price_dzd: Number($('rPrice').value) }); toast('تم تسجيل الكراء'); window.open('/receipt?code=' + d.receipt_code, '_blank'); $('pendId').value=''; load(); } catch (e) { toast(e.message); } }
+$('rPhone').onblur = async () => { const phone = $('rPhone').value.trim(); if (!phone) return; const d = await api('/api/check-id?phone=' + encodeURIComponent(phone)).catch(() => ({})); if (d.blacklisted) { $('blWarn').style.display = 'block'; $('blWarn').textContent = '⚠️ هذا الرقم موجود في القائمة السوداء: ' + d.blacklisted.reason; } else $('blWarn').style.display = 'none'; };
+async function rentNow() { if (!checkAge()) { $('ageWarn').style.display = 'block'; return; } const firstName = $('rFirstName').value.trim(), lastName = $('rLastName').value.trim(); if (!firstName || !lastName || !$('rPhone').value.trim()) { toast('أدخل الاسم واللقب ورقم الهاتف'); return; } if (!adminIdImg) { toast('صوّر بطاقة التعريف قبل تأكيد الكراء'); return; } try { const durSel = $('rDur'); const d = await api('/api/rent', { pending_id: Number($('pendId').value || 0), console_id: Number($('rCon').value), first_name: firstName, last_name: lastName, customer_name: firstName + ' ' + lastName, birth_date: $('rDob').value, id_image: adminIdImg, phone: $('rPhone').value.trim(), address: $('rAddr').value, lat: selLat, lng: selLng, delivery_mode: $('rDeliv').value, accessories: $('rAcc').value, hours: Number(durSel.value), duration_label: durSel.options[durSel.selectedIndex].text, price_dzd: Number($('rPrice').value) }); toast('تم تسجيل الكراء'); window.open('/receipt?code=' + d.receipt_code, '_blank'); $('pendId').value=''; load(); } catch (e) { toast(e.message); } }
 async function retCon(id) { if (confirm('تأكيد الإرجاع؟')) { await api('/api/return', { console_id: id }); toast('رجع لـ متاح'); load(); } }
 async function addCon() { try { await api('/api/console', { label: $('cLab').value, model: $('cMod').value, serial: $('cSer').value, price_hour: $('cPh').value, price_night: $('cPn').value, price_day: $('cPd').value }); toast('تمت إضافة الجهاز'); $('cLab').value=''; $('cSer').value=''; load(); } catch(e){ toast(e.message); } }
 async function addStaff() { try { await api('/api/staff', { first_name: $('sFn').value, last_name: $('sLn').value, phone: $('sPh').value, pin: $('sPin').value }); toast('تمت إضافة المسؤول'); $('sFn').value=''; $('sLn').value=''; $('sPh').value=''; $('sPin').value=''; load(); } catch(e){ toast(e.message); } }
 async function togStaff(id) { await api('/api/staff', { toggle_id: id }); load(); }
-async function addBl() { try { await api('/api/blacklist', { national_id: $('bNid').value, customer_name: $('bName').value, reason: $('bReas').value }); toast('أُضيف للقائمة السوداء'); $('bNid').value=''; $('bReas').value=''; } catch(e){ toast(e.message); } }
+async function addBl() { try { await api('/api/blacklist', { phone: $('bPhone').value.trim(), customer_name: $('bName').value.trim(), reason: $('bReas').value.trim() }); toast('أُضيف للقائمة السوداء'); $('bPhone').value=''; $('bName').value=''; $('bReas').value=''; } catch(e){ toast(e.message); } }
 if (tok) start();
 </script>
 </body>
-</html>
+  </html>
