@@ -2,6 +2,10 @@ let ready = false;
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { "content-type": "application/json; charset=utf-8" } });
 const esc = v => String(v ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
+function normalizePhone(value) {
+  return String(value ?? "").replace(/\\D/g, "");
+}
+
 function isAdult(dob) {
   if (!dob || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return false;
   const [y, m, d] = dob.split("-").map(Number);
@@ -17,12 +21,30 @@ async function initDb(db) {
     `CREATE TABLE IF NOT EXISTS staff (id INTEGER PRIMARY KEY AUTOINCREMENT, first_name TEXT, last_name TEXT, phone TEXT UNIQUE, pin TEXT, active INTEGER DEFAULT 1)`,
     `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_name TEXT, is_admin INTEGER, exp INTEGER)`,
     `CREATE TABLE IF NOT EXISTS consoles (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT, model TEXT, serial TEXT, price_hour INTEGER DEFAULT 200, price_night INTEGER DEFAULT 1000, price_day INTEGER DEFAULT 1500, status TEXT DEFAULT 'available')`,
-    `CREATE TABLE IF NOT EXISTS rentals (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_code TEXT UNIQUE, console_id INTEGER, customer_name TEXT, national_id TEXT, birth_date TEXT, phone TEXT, address TEXT, lat REAL, lng REAL, delivery_mode TEXT, accessories TEXT, duration_label TEXT, hours INTEGER, price_dzd INTEGER, staff_name TEXT, start_at INTEGER, due_at INTEGER, returned_at INTEGER)`,
-    `CREATE TABLE IF NOT EXISTS blacklist (id INTEGER PRIMARY KEY AUTOINCREMENT, national_id TEXT UNIQUE, customer_name TEXT, reason TEXT, created_at INTEGER)`,
-    `CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, console_id INTEGER, customer_name TEXT, phone TEXT, birth_date TEXT, delivery_mode TEXT, address TEXT, lat REAL, lng REAL, duration_label TEXT, price_dzd INTEGER, status TEXT DEFAULT 'pending', created_at INTEGER)`,
+    `CREATE TABLE IF NOT EXISTS rentals (id INTEGER PRIMARY KEY AUTOINCREMENT, receipt_code TEXT UNIQUE, console_id INTEGER, customer_name TEXT, first_name TEXT, last_name TEXT, id_image TEXT, birth_date TEXT, phone TEXT, address TEXT, lat REAL, lng REAL, delivery_mode TEXT, accessories TEXT, duration_label TEXT, hours INTEGER, price_dzd INTEGER, staff_name TEXT, start_at INTEGER, due_at INTEGER, returned_at INTEGER)`,
+    `CREATE TABLE IF NOT EXISTS blacklist (id INTEGER PRIMARY KEY AUTOINCREMENT, phone TEXT, customer_name TEXT, reason TEXT, created_at INTEGER)`,
+    `CREATE TABLE IF NOT EXISTS bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, console_id INTEGER, customer_name TEXT, first_name TEXT, last_name TEXT, id_image TEXT, phone TEXT, birth_date TEXT, delivery_mode TEXT, address TEXT, lat REAL, lng REAL, duration_label TEXT, price_dzd INTEGER, status TEXT DEFAULT 'pending', created_at INTEGER)`,
     `CREATE TABLE IF NOT EXISTS analytics (id INTEGER PRIMARY KEY AUTOINCREMENT, event TEXT, item_label TEXT, created_at INTEGER)`
   ];
   for (const q of sqls) await db.prepare(q).run();
+
+  // Safe additive migrations for databases created by earlier versions.
+  const ensureColumn = async (table, column, definition) => {
+    const info = await db.prepare(`PRAGMA table_info(${table})`).all();
+    if (!(info.results || []).some(col => col.name === column)) {
+      await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`).run();
+    }
+  };
+  for (const [table, column, definition] of [
+    ["rentals", "first_name", "TEXT"],
+    ["rentals", "last_name", "TEXT"],
+    ["rentals", "id_image", "TEXT"],
+    ["bookings", "first_name", "TEXT"],
+    ["bookings", "last_name", "TEXT"],
+    ["bookings", "id_image", "TEXT"],
+    ["blacklist", "phone", "TEXT"]
+  ]) await ensureColumn(table, column, definition);
+  await db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS blacklist_phone_unique ON blacklist(phone) WHERE phone IS NOT NULL AND phone <> ''").run();
   ready = true;
 }
 
@@ -47,12 +69,17 @@ export default {
 
     if (p === "/api/public/book" && req.method === "POST") {
       const b = await req.json();
-      if (!b.customer_name || !b.phone || !b.console_id) return json({ error: "أكمل الاسم والهاتف والجهاز" }, 400);
+      const firstName = String(b.first_name || "").trim();
+      const lastName = String(b.last_name || "").trim();
+      const customerName = String(b.customer_name || `${firstName} ${lastName}`).trim();
+      const phone = String(b.phone || "").trim();
+      if (!firstName || !lastName || !phone || !b.console_id) return json({ error: "أكمل الاسم واللقب والهاتف والجهاز" }, 400);
+      if (!b.id_image || !String(b.id_image).startsWith("data:image/")) return json({ error: "صورة بطاقة التعريف إلزامية" }, 400);
       if (!isAdult(b.birth_date)) return json({ error: "🚫 عذراً: الكراء ممنوع لأقل من 18 سنة (قاصر)" }, 403);
       const code = "BK-" + Math.floor(1000 + Math.random() * 9000);
       const con = await env.DB.prepare("SELECT label FROM consoles WHERE id=?").bind(b.console_id).first();
-      await env.DB.prepare(`INSERT INTO bookings (code,console_id,customer_name,phone,birth_date,delivery_mode,address,lat,lng,duration_label,price_dzd,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .bind(code, b.console_id, b.customer_name, b.phone, b.birth_date, b.delivery_mode || "driver", b.address || "", b.lat || null, b.lng || null, b.duration_label || "", Number(b.price_dzd || 0), now).run();
+      await env.DB.prepare(`INSERT INTO bookings (code,console_id,customer_name,first_name,last_name,id_image,phone,birth_date,delivery_mode,address,lat,lng,duration_label,price_dzd,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(code, b.console_id, customerName, firstName, lastName, b.id_image, phone, b.birth_date, b.delivery_mode || "driver", b.address || "", b.lat || null, b.lng || null, b.duration_label || "", Number(b.price_dzd || 0), now).run();
       await env.DB.prepare("INSERT INTO analytics (event,item_label,created_at) VALUES ('demand',?,?)").bind(con?.label || "PS", now).run();
       return json({ ok: true, code });
     }
@@ -66,10 +93,10 @@ export default {
       <style>body{font-family:Tahoma,sans-serif;max-width:340px;margin:16px auto;padding:16px;border:2px dashed #111}h2{margin:0 0 8px;text-align:center}p{margin:5px 0;font-size:13px}.qr{display:block;margin:10px auto}@media print{button{display:none}}</style></head><body>
       <h2>🎮 matene PlayStation<br><small>ثنية الحد — وصل كراء</small></h2><hr>
       <p><b>رقم الوصل:</b> ${esc(r.receipt_code)}</p><p><b>الجهاز:</b> ${esc(r.label)} (${esc(r.model)})</p><p><b>الرقم التسلسلي:</b> ${esc(r.serial)}</p>
-      <p><b>الزبون (+18):</b> ${esc(r.customer_name)}</p><p><b>الهاتف:</b> ${esc(r.phone)}</p><p><b>بطاقة التعريف:</b> ${esc(r.national_id)}</p>
+      <p><b>الزبون (+18):</b> ${esc(r.customer_name)}</p><p><b>الهاتف:</b> ${esc(r.phone)}</p>
       <p><b>السكن:</b> ${esc(r.address)}</p>${gps}<p><b>الملحقات:</b> ${esc(r.accessories)}</p>
       <p><b>المدة:</b> ${esc(r.duration_label)} | <b>المبلغ:</b> ${esc(r.price_dzd)} دج</p><p><b>المسؤول:</b> ${esc(r.staff_name)}</p>
-      <img class="qr" src="https://qrserver.com{encodeURIComponent(r.receipt_code)}">
+      <img class="qr" src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(r.receipt_code)}">
       <button onclick="window.print()" style="width:100%;padding:10px;font-weight:bold">🖨️ طباعة الوصل</button></body></html>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
@@ -92,7 +119,7 @@ export default {
     if (!user) return json({ error: "غير مصرح" }, 401);
 
     if (p === "/api/state") {
-      const consoles = (await env.DB.prepare(`SELECT c.*, r.id AS rental_id, r.receipt_code, r.customer_name, r.phone AS r_phone, r.address, r.lat, r.lng, r.due_at, r.staff_name FROM consoles c LEFT JOIN rentals r ON r.console_id=c.id AND r.returned_at IS NULL ORDER BY c.id DESC`).all()).results;
+      const consoles = (await env.DB.prepare(`SELECT c.*, r.id AS rental_id, r.receipt_code, r.customer_name, r.phone AS r_phone, r.address, r.lat, r.lng, r.due_at, r.staff_name, r.id_image FROM consoles c LEFT JOIN rentals r ON r.console_id=c.id AND r.returned_at IS NULL ORDER BY c.id DESC`).all()).results;
       const pending = (await env.DB.prepare(`SELECT b.*, c.label AS c_label FROM bookings b LEFT JOIN consoles c ON c.id=b.console_id WHERE b.status='pending' ORDER BY b.id DESC`).all()).results;
       const staff = user.isAdmin ? (await env.DB.prepare("SELECT id,first_name,last_name,phone,active FROM staff ORDER BY id DESC").all()).results : [];
       const dayStart = now - (now % 86400);
@@ -103,21 +130,35 @@ export default {
     }
 
     if (p === "/api/check-id") {
-      const nid = (url.searchParams.get("nid") || "").trim();
-      const bl = nid ? await env.DB.prepare("SELECT * FROM blacklist WHERE national_id=?").bind(nid).first() : null;
+      const phone = normalizePhone(url.searchParams.get("phone") || "");
+      const bl = phone ? await env.DB.prepare("SELECT * FROM blacklist WHERE phone=?").bind(phone).first() : null;
       return json({ blacklisted: bl || null });
     }
 
     if (p === "/api/rent" && req.method === "POST") {
       const b = await req.json();
-      if (!b.console_id || !b.customer_name || !b.national_id || !b.phone) return json({ error: "أكمل كل الحقول الإجبارية" }, 400);
+      const firstName = String(b.first_name || "").trim();
+      const lastName = String(b.last_name || "").trim();
+      const customerName = String(b.customer_name || `${firstName} ${lastName}`).trim();
+      const phone = String(b.phone || "").trim();
+      if (!b.console_id || !firstName || !lastName || !phone) return json({ error: "أكمل الاسم واللقب والهاتف والجهاز" }, 400);
       if (!isAdult(b.birth_date)) return json({ error: "🚫 ممنوع الكراء لقاصر (أقل من 18 سنة)!" }, 403);
-      const bl = await env.DB.prepare("SELECT * FROM blacklist WHERE national_id=?").bind(String(b.national_id).trim()).first();
+
+      let idImage = b.id_image || "";
+      if (b.pending_id && !idImage) {
+        const pending = await env.DB.prepare("SELECT id_image FROM bookings WHERE id=?").bind(b.pending_id).first();
+        idImage = pending?.id_image || "";
+      }
+      if (!idImage || !String(idImage).startsWith("data:image/")) return json({ error: "صورة بطاقة التعريف إلزامية" }, 400);
+
+      const phoneKey = normalizePhone(phone);
+      const bl = await env.DB.prepare("SELECT * FROM blacklist WHERE phone=?").bind(phoneKey).first();
       if (bl) return json({ error: "🚫 الزبون في القائمة السوداء: " + bl.reason }, 403);
+
       const code = "PS-" + Math.floor(100000 + Math.random() * 900000);
       const hrs = Number(b.hours || 24);
-      await env.DB.prepare(`INSERT INTO rentals (receipt_code,console_id,customer_name,national_id,birth_date,phone,address,lat,lng,delivery_mode,accessories,duration_label,hours,price_dzd,staff_name,start_at,due_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .bind(code, b.console_id, b.customer_name, b.national_id, b.birth_date, b.phone, b.address || "", b.lat || null, b.lng || null, b.delivery_mode || "pickup", b.accessories || "", b.duration_label || "", hrs, Number(b.price_dzd || 0), user.name, now, now + hrs * 3600).run();
+      await env.DB.prepare(`INSERT INTO rentals (receipt_code,console_id,customer_name,first_name,last_name,id_image,birth_date,phone,address,lat,lng,delivery_mode,accessories,duration_label,hours,price_dzd,staff_name,start_at,due_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+        .bind(code, b.console_id, customerName, firstName, lastName, idImage, b.birth_date, phone, b.address || "", b.lat || null, b.lng || null, b.delivery_mode || "pickup", b.accessories || "", b.duration_label || "", hrs, Number(b.price_dzd || 0), user.name, now, now + hrs * 3600).run();
       await env.DB.prepare("UPDATE consoles SET status='rented' WHERE id=?").bind(b.console_id).run();
       if (b.pending_id) await env.DB.prepare("UPDATE bookings SET status='done' WHERE id=?").bind(b.pending_id).run();
       return json({ ok: true, receipt_code: code });
@@ -146,7 +187,10 @@ export default {
 
     if (p === "/api/blacklist" && req.method === "POST") {
       const b = await req.json();
-      await env.DB.prepare("INSERT OR REPLACE INTO blacklist (national_id,customer_name,reason,created_at) VALUES (?,?,?,?)").bind(b.national_id.trim(), b.customer_name || "", b.reason || "", now).run();
+      const phone = normalizePhone(b.phone || "");
+      if (!phone || phone.length < 9) return json({ error: "أدخل رقم هاتف صحيحاً لإضافته للقائمة السوداء" }, 400);
+      await env.DB.prepare("INSERT OR REPLACE INTO blacklist (phone,customer_name,reason,created_at) VALUES (?,?,?,?)")
+        .bind(phone, String(b.customer_name || "").trim(), String(b.reason || "").trim(), now).run();
       return json({ ok: true });
     }
 
