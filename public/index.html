@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>matene PlayStation — ثنية الحد</title>
-  <link rel="stylesheet" href="https://unpkg.com">
-  <script src="https://unpkg.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     *{box-sizing:border-box}
     body{margin:0;padding:14px;background:#090d14;color:#f1f5f9;font-family:system-ui,-apple-system,Tahoma,sans-serif}
@@ -19,9 +19,9 @@
     .dev{display:flex;gap:12px;background:#0d1420;border:1px solid #1e2d42;border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
     .dev.sel{border:2px solid #22c55e;background:#0e1f1c}
     .dev.busy{border-color:#7f1d1d;background:#1a1116}
-    .dev-img{width:76px;height:96px;border-radius:10px;background:#070b11;border:1px solid #1e2d42;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0}
-    .dev-img span{font-size:32px;line-height:1}
-    .dev-img b{font-size:11px;color:#38bdf8;margin-top:6px}
+    .dev-img{width:82px;height:104px;border-radius:10px;background:#070b11;border:1px solid #1e2d42;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:3px}
+    .dev-img img{width:82px;height:104px;object-fit:contain;display:block}
+    .dev-img .fallback{font-size:32px;line-height:1}
     .dev-body{flex:1;min-width:0}
     .dev-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
     .dev-name{font-size:15px;font-weight:800;color:#fff}
@@ -34,7 +34,7 @@
     .dev.sel .pick-btn{background:#153e2e;border-color:#22c55e;color:#86efac}
     label{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 5px;font-weight:600}
     input,select{width:100%;padding:11px 12px;border-radius:10px;background:#090d14;color:#fff;border:1px solid #1e2d42;font:inherit;font-size:14px}
-    .row{display:flex;gap:8px}.row>*{flex:1}
+    .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
     .mode{padding:11px 8px;border-radius:10px;border:1px solid #1e2d42;background:#090d14;color:#94a3b8;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
     .mode.on{background:#122b26;border-color:#22c55e;color:#86efac}
     .gps-btn{width:100%;padding:10px;border-radius:10px;border:1px solid #263850;background:#131f2e;color:#38bdf8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px}
@@ -42,6 +42,7 @@
     .cta{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,#10b981,#22c55e);color:#042419;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
     .warn{background:#7f1d1d;color:#fecaca;padding:8px 10px;border-radius:9px;font-size:12px;margin-top:6px;display:none}
     #resBox{margin-top:10px;font-size:14px;text-align:center}
+    .cta:disabled{cursor:not-allowed}
   </style>
 </head>
 <body>
@@ -60,10 +61,14 @@
     <label>الاسم واللقب</label>
     <input id="cName" placeholder="مثال: أمين بن علي">
     <div class="row">
-      <div><label>رقم الهاتف</label><input id="cPhone" dir="ltr" placeholder="0665 42 11 90"></div>
+      <div><label>رقم الهاتف</label><input id="cPhone" dir="ltr" type="tel" placeholder="0665 42 11 90"></div>
       <div><label>تاريخ الميلاد (+18 سنة)</label><input id="cDob" type="date" onchange="checkAge()"></div>
     </div>
     <div id="ageWarn" class="warn">🚫 عذراً: الكراء ممنوع لأقل من 18 سنة (قاصر).</div>
+    <label for="readIdImg">📷 تصوير بطاقة التعريف الوطنية (إلزامي)</label>
+    <input id="readIdImg" type="file" accept="image/*" capture="environment" required onchange="readIdImg(this)">
+    <small style="display:block;color:#94a3b8;margin-top:5px;font-size:12px">صوّر بطاقة التعريف بوضوح. سيتم ضغط الصورة تلقائياً قبل إرسال الطلب.</small>
+    <img id="idCardPreview" alt="معاينة صورة بطاقة التعريف" style="display:none;width:100%;max-width:320px;max-height:240px;object-fit:contain;margin-top:10px;border-radius:12px;border:1px solid #1e2d42;background:#090d14">
     <label>طريقة الاستلام</label>
     <div class="row">
       <button type="button" id="tDel" class="mode on" onclick="setMode('driver')">🚚 توصيل للمنزل (مع السائق)</button>
@@ -82,17 +87,159 @@
 </div>
 <script>
 const $ = id => document.getElementById(id);
-let list = [], selId = null, mode = 'driver', lat = null, lng = null, map, marker;
-function initMap(){map=L.map('map').setView([35.8711,2.0281],14);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng))}
-function setPin(la,ln){lat=Number(la.toFixed(6));lng=Number(ln.toFixed(6));if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng]).addTo(map);map.setView([lat,lng],16)}
-function myGps(){navigator.geolocation?.getCurrentPosition(p=>setPin(p.coords.latitude,p.coords.longitude),()=>alert('يرجى تفعيل GPS'))}
-function setMode(m){mode=m;$('tDel').classList.toggle('on',m==='driver');$('tPick').classList.toggle('on',m==='pickup')}
-function checkAge(){const v=$('cDob').value;if(!v)return false;const b=new Date(v),t=new Date();let age=t.getFullYear()-b.getFullYear();if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))age--;const m=age<18;$('ageWarn').style.display=m?'block':'none';$('btnSend').disabled=m;$('btnSend').style.opacity=m?'.45':'1';return!m}
-async function load(){const d=await fetch('/api/public/consoles').then(r=>r.json()).catch(()=>({}));list=d.consoles||[];if(!selId&&list.length)selId=(list.find(x=>x.status==='available')||list[0]).id;render()}
-function render(){$('list').innerHTML=list.map(c=>{const ok=c.status==='available';const due=c.due_at?new Date(c.due_at*1000).toLocaleTimeString('ar-DZ',{hour:'2-digit',minute:'2-digit'}):'';const is5=String(c.model).toUpperCase().includes('5');return`<div class="dev ${selId===c.id?'sel':''} ${ok?'':'busy'}" onclick="pick(${c.id})"><div class="dev-img"><span>${is5?'🤍':'🖤'}</span><b>${c.model}</b></div><div class="dev-body"><div class="dev-top"><div class="dev-name">${c.label} — Sony ${c.model}</div><span class="badge ${ok?'b-ok':'b-no'}">${ok?'● متاح الآن':'● محجوز حالياً'}</span></div><div class="prices">${c.price_hour} دج/ساعة • ${c.price_night} دج/ليلة • ${c.price_day} دج/24س</div><div class="inc">${ok?'يشمل: 2 مانيتات + كامل الكوابل':'يعود حوالي '+due+' (احجز مسبقاً)'}</div><button type="button" class="pick-btn">${selId===c.id?'✓ تم الاختيار':'اختيار الجهاز'}</button></div></div>`}).join('')||'<div class="card" style="color:#94a3b8;text-align:center">سيتم عرض الأجهزة المتوفرة قريباً</div>';const c=list.find(x=>x.id===selId);if(c)$('cDur').innerHTML=`<option value="ساعتين|${c.price_hour*2}">ساعتين (${c.price_hour*2} دج)</option><option value="ليلة كاملة|${c.price_night}" selected>ليلة كاملة (${c.price_night} دج)</option><option value="24 ساعة|${c.price_day}">24 ساعة (${c.price_day} دج)</option>`}
+let list = [], selId = null, mode = 'driver', lat = null, lng = null, map, marker, idCardImg = null;
+
+function initMap(){
+  map=L.map('map').setView([35.8711,2.0281],14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+    maxZoom:19,
+    attribution:'&copy; OpenStreetMap contributors'
+  }).addTo(map);
+  map.on('click',e=>setPin(e.latlng.lat,e.latlng.lng));
+}
+function setPin(la,ln){
+  lat=Number(la.toFixed(6));lng=Number(ln.toFixed(6));
+  if(marker)marker.setLatLng([lat,lng]);else marker=L.marker([lat,lng]).addTo(map);
+  map.setView([lat,lng],16);
+}
+function myGps(){
+  if(!navigator.geolocation){alert('المتصفح لا يدعم تحديد الموقع GPS');return}
+  navigator.geolocation.getCurrentPosition(
+    p=>setPin(p.coords.latitude,p.coords.longitude),
+    ()=>alert('يرجى تفعيل GPS والسماح للموقع بالوصول إلى موقعك'),
+    {enableHighAccuracy:true,timeout:15000,maximumAge:0}
+  );
+}
+function setMode(m){
+  mode=m;
+  $('tDel').classList.toggle('on',m==='driver');
+  $('tPick').classList.toggle('on',m==='pickup');
+}
+function readIdImg(input){
+  const file=input.files&&input.files[0];
+  idCardImg=null;
+  $('idCardPreview').style.display='none';
+  if(!file){return}
+  if(!file.type||!file.type.startsWith('image/')){
+    alert('يرجى اختيار صورة لبطاقة التعريف الوطنية.');
+    input.value='';
+    return;
+  }
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const maxWidth=1200;
+      const scale=Math.min(1,maxWidth/img.width);
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.width*scale));
+      canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');
+      if(!ctx){alert('تعذر تجهيز الصورة. حاول تصويرها من جديد.');input.value='';return}
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      idCardImg=canvas.toDataURL('image/jpeg',0.72);
+      $('idCardPreview').src=idCardImg;
+      $('idCardPreview').style.display='block';
+    };
+    img.onerror=()=>{alert('تعذر قراءة الصورة. اختر صورة أخرى.');input.value='';idCardImg=null};
+    img.src=ev.target.result;
+  };
+  reader.onerror=()=>{alert('تعذر تحميل الصورة. حاول مرة أخرى.');input.value='';idCardImg=null};
+  reader.readAsDataURL(file);
+}
+function checkAge(){
+  const v=$('cDob').value;
+  if(!v){$('ageWarn').style.display='none';$('btnSend').disabled=false;$('btnSend').style.opacity='1';return false}
+  const b=new Date(v+'T00:00:00'),t=new Date();
+  let age=t.getFullYear()-b.getFullYear();
+  if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))age--;
+  const m=age<18;
+  $('ageWarn').style.display=m?'block':'none';
+  $('btnSend').disabled=m;
+  $('btnSend').style.opacity=m?'.45':'1';
+  return!m;
+}
+function imageForModel(model){
+  const m=String(model||'').toUpperCase().replace(/[\s_-]/g,'');
+  if(m.includes('PS5')||m.includes('PLAYSTATION5')||m==='5')
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation%205.jpg';
+  if(m.includes('PS4')||m.includes('PLAYSTATION4')||m==='4')
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/Sony-PlayStation-4-PS4-Console-FL.png';
+  if(m.includes('PS3')||m.includes('PLAYSTATION3')||m==='3')
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation%203%20console.jpg';
+  if(m.includes('PS2')||m.includes('PLAYSTATION2')||m==='2')
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation%202%20console.jpg';
+  if(m.includes('XBOX'))
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-console.jpg';
+  return '';
+}
+function render(){
+  $('list').innerHTML=list.map(c=>{
+    const ok=c.status==='available';
+    const due=c.due_at?new Date(c.due_at*1000).toLocaleTimeString('ar-DZ',{hour:'2-digit',minute:'2-digit'}):'';
+    const img=imageForModel(c.model);
+    const alt=String(c.model||'جهاز ألعاب').replace(/"/g,'&quot;');
+    const art=img
+      ? `<img src="${img}" alt="${alt}" loading="lazy" onerror="this.onerror=null;this.outerHTML='<span class=&quot;fallback&quot;>🎮</span>'">`
+      : `<span class="fallback">🎮</span>`;
+    return `<div class="dev ${selId===c.id?'sel':''} ${ok?'':'busy'}" onclick="pick(${JSON.stringify(c.id)})">
+      <div class="dev-img">${art}</div>
+      <div class="dev-body">
+        <div class="dev-top"><div class="dev-name">${c.label} — Sony ${c.model}</div><span class="badge ${ok?'b-ok':'b-no'}">${ok?'● متاح الآن':'● محجوز حالياً'}</span></div>
+        <div class="prices">${c.price_hour} دج/ساعة • ${c.price_night} دج/ليلة • ${c.price_day} دج/24س</div>
+        <div class="inc">${ok?'يشمل: 2 مانيتات + كامل الكوابل':'يعود حوالي '+due+' (احجز مسبقاً)'}</div>
+        <button type="button" class="pick-btn">${selId===c.id?'✓ تم الاختيار':'اختيار الجهاز'}</button>
+      </div>
+    </div>`;
+  }).join('')||'<div class="card" style="color:#94a3b8;text-align:center">سيتم عرض الأجهزة المتوفرة قريباً</div>';
+  const c=list.find(x=>String(x.id)===String(selId));
+  if(c){
+    $('cDur').innerHTML=
+      `<option value="ساعتين|${Number(c.price_hour)*2}">ساعتين (${Number(c.price_hour)*2} دج)</option>`+
+      `<option value="ليلة كاملة|${Number(c.price_night)}" selected>ليلة كاملة (${Number(c.price_night)} دج)</option>`+
+      `<option value="24 ساعة|${Number(c.price_day)}">24 ساعة (${Number(c.price_day)} دج)</option>`;
+  }else $('cDur').innerHTML='<option value="">اختر جهازاً أولاً</option>';
+}
 function pick(id){selId=id;render()}
-async function sendBook(){if(!checkAge()){$('ageWarn').style.display='block';return}const[dur,pr]=($('cDur').value||'ليلة كاملة|1000').split('|');const d=await fetch('/api/public/book',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({console_id:selId,customer_name:$('cName').value,phone:$('cPhone').value,birth_date:$('cDob').value,delivery_mode:mode,address:$('cAddr').value,lat,lng,duration_label:dur,price_dzd:Number(pr)})}).then(r=>r.json()).catch(()=>({}));if(!d.ok){$('resBox').innerHTML=`<span style="color:#fca5a5">${d.error||'خطأ'}</span>`;return}$('resBox').innerHTML=`<div style="background:#14532d;color:#bbf7d0;padding:12px;border-radius:12px">✅ تم إرسال طلبك! كود الحجز: <b>${d.code}</b> — سنتواصل معك فوراً.</div>`}
-initMap();load();
+async function load(){
+  const d=await fetch('/api/public/consoles').then(r=>r.json()).catch(()=>({}));
+  list=d.consoles||[];
+  if(!selId&&list.length)selId=(list.find(x=>x.status==='available')||list[0]).id;
+  render();
+}
+async function sendBook(){
+  if(!checkAge()){$('ageWarn').style.display='block';return}
+  if(!$('readIdImg').files||!$('readIdImg').files[0]||!idCardImg){
+    $('resBox').innerHTML='<span style="color:#fca5a5">يرجى تصوير بطاقة التعريف الوطنية وإظهار معاينتها قبل إرسال الطلب.</span>';
+    $('readIdImg').focus();
+    return;
+  }
+  if(!$('cName').value.trim()||!$('cPhone').value.trim()||!$('cDob').value){
+    $('resBox').innerHTML='<span style="color:#fca5a5">يرجى إكمال الاسم ورقم الهاتف وتاريخ الميلاد.</span>';return;
+  }
+  if(!selId){$('resBox').innerHTML='<span style="color:#fca5a5">يرجى اختيار جهاز أولاً</span>';return}
+  const[dur,pr]=($('cDur').value||'ليلة كاملة|1000').split('|');
+  const d=await fetch('/api/public/book',{
+    method:'POST',
+    headers:{'content-type':'application/json'},
+    body:JSON.stringify({
+      console_id:selId,
+      customer_name:$('cName').value,
+      phone:$('cPhone').value,
+      birth_date:$('cDob').value,
+      id_image:idCardImg,
+      delivery_mode:mode,
+      address:$('cAddr').value,
+      lat,lng,
+      duration_label:dur,
+      price_dzd:Number(pr)
+    })
+  }).then(r=>r.json()).catch(()=>({}));
+  if(!d.ok){$('resBox').innerHTML=`<span style="color:#fca5a5">${d.error||'حدث خطأ في إرسال الطلب'}</span>`;return}
+  $('resBox').innerHTML=`<div style="background:#14532d;color:#bbf7d0;padding:12px;border-radius:12px">✅ تم إرسال طلبك! كود الحجز: <b>${d.code}</b> — سنتواصل معك فوراً.</div>`;
+}
+initMap();
+load();
 </script>
 </body>
 </html>
