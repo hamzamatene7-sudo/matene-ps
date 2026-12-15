@@ -1,105 +1,6 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>لوحة الإدارة — matene PlayStation</title>
-  <link rel="stylesheet" href="https://unpkg.com">
-  <script src="https://unpkg.com"></script>
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;padding:12px;background:#090d14;color:#f1f5f9;font-family:system-ui,-apple-system,Tahoma,sans-serif}
-    .wrap{max-width:960px;margin:auto}
-    .card{background:#111926;border:1px solid #1e2d42;border-radius:16px;padding:14px;margin-bottom:14px}
-    h1,h2{margin:0 0 10px;font-size:17px;color:#38bdf8}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
-    input,select,button{width:100%;margin-top:6px;padding:10px;border-radius:10px;font:inherit;font-size:14px}
-    input,select{background:#090d14;color:#fff;border:1px solid #1e2d42}
-    button{border:0;background:#38bdf8;color:#06111e;font-weight:800;cursor:pointer}
-    button.ghost{background:#152030;color:#e2e8f0;border:1px solid #263850;width:auto}
-    button.red{background:#ef4444;color:#fff}
-    button.green{background:#22c55e;color:#052e16}
-    .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
-    .con{border:1px solid #1e2d42;border-radius:14px;padding:12px;background:#0d1420}
-    .con.rented{border-color:#ef4444;background:#1a1116}
-    .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:800}
-    .b-ok{background:#14532d;color:#86efac}.b-no{background:#7f1d1d;color:#fca5a5}
-    .warn{background:#7f1d1d;color:#fecaca;padding:8px;border-radius:8px;margin-top:6px;font-size:13px;display:none}
-    #map{height:180px;border-radius:12px;margin-top:8px;border:1px solid #1e2d42}
-    #msg{position:fixed;bottom:14px;left:14px;right:14px;max-width:460px;margin:auto;padding:12px;border-radius:12px;background:#1e293b;border:1px solid #38bdf8;display:none;z-index:999}
-  </style>
-</head>
-<body>
-<div id="loginBox" class="card" style="max-width:380px;margin:50px auto">
-  <h2>🎮 دخول إدارة البلايستيشن — matene</h2>
-  <input id="lPhone" placeholder="هاتف المسؤول (اتركه فارغاً للمدير)">
-  <input id="lPin" type="password" placeholder="الكود السري">
-  <button id="btnIn">دخول</button>
-  <div id="lErr" style="color:#fca5a5;font-size:13px;margin-top:8px"></div>
-</div>
-
-<div id="app" class="wrap" style="display:none">
-  <div class="card row" style="justify-content:space-between">
-    <div><h1>🎮 لوحة الإدارة — matene PS</h1><small id="uInfo" style="color:#94a3b8"></small></div>
-    <div class="row" style="width:auto;flex:none"><button class="ghost" onclick="load()">تحديث</button><button class="ghost" onclick="out()">خروج</button></div>
-  </div>
-
-  <div class="card"><h2>📊 إحصائيات الزيارات والطلب</h2><div id="statsBox" style="font-size:14px;color:#cbd5e1">جارٍ التحميل...</div></div>
-  <div id="pendCard" class="card" style="display:none"><h2>🔔 طلبات الزبائن أونلاين</h2><div id="pendList"></div></div>
-  <div class="card"><h2>🕹️ حالة الأجهزة (متاح 🟢 / محجوز 🔴)</h2><div id="conGrid" class="grid"></div></div>
-
-  <div class="grid">
-    <div class="card">
-      <h2>📝 تسجيل كراء جديد (+18 سنة)</h2>
-      <input id="pendId" type="hidden">
-      <select id="rCon"></select>
-      <input id="rName" placeholder="الاسم واللقب للزبون">
-      <div class="row">
-        <input id="rNid" placeholder="رقم بطاقة التعريف الوطنية">
-        <input id="rDob" type="date" onchange="checkAge()">
-      </div>
-      <div id="ageWarn" class="warn">🚫 قاصر (أقل من 18 سنة) — ممنوع الكراء!</div>
-      <div id="blWarn" class="warn"></div>
-      <input id="rPhone" placeholder="رقم هاتف الزبون">
-      <input id="rAddr" placeholder="مكان السكن بالتفصيل">
-      <div class="row"><button type="button" class="ghost" onclick="myGps()">📍 GPS تلقائي</button><small id="gpsTxt" style="color:#94a3b8">اضغط الخريطة لتحديد الدار</small></div>
-      <div id="map"></div>
-      <select id="rDeliv"><option value="pickup">استلام من المحل</option><option value="driver">🚚 توصيل للدار عبر سائق</option></select>
-      <input id="rAcc" value="2 مانيتات + كابل HDMI + كابل شحن">
-      <div class="row">
-        <select id="rDur" onchange="calcPrice()"><option value="2">ساعتين</option><option value="12">ليلة كاملة</option><option value="24" selected>24 ساعة</option></select>
-        <input id="rPrice" type="number" placeholder="السعر (دج)">
-      </div>
-      <button id="btnRent" class="green" onclick="rentNow()">✅ تأكيد الكراء وطباعة الوصل</button>
-    </div>
-
-    <div>
-      <div class="card">
-        <h2>➕ إضافة جهاز بلايستيشن</h2>
-        <div class="row"><input id="cLab" placeholder="الاسم (PS5 #1)"><select id="cMod"><option>PS5</option><option>PS4</option></select></div>
-        <input id="cSer" placeholder="الرقم التسلسلي (Serial)">
-        <div class="row"><input id="cPh" type="number" value="200"><input id="cPn" type="number" value="1000"><input id="cPd" type="number" value="1500"></div>
-        <button onclick="addCon()">إضافة الجهاز</button>
-      </div>
-      <div id="staffCard" class="card" style="display:none">
-        <h2>👤 المسؤولون (الاسم + اللقب + الهاتف)</h2>
-        <div class="row"><input id="sFn" placeholder="الاسم"><input id="sLn" placeholder="اللقب"></div>
-        <div class="row"><input id="sPh" placeholder="الهاتف"><input id="sPin" placeholder="كود 4+ أرقام"></div>
-        <button onclick="addStaff()">إضافة المسؤول</button>
-        <div id="staffList" style="margin-top:10px;font-size:13px"></div>
-      </div>
-      <div class="card">
-        <h2>🚫 القائمة السوداء</h2>
-        <input id="bNid" placeholder="رقم بطاقة التعريف"><input id="bName" placeholder="الاسم"><input id="bReas" placeholder="السبب">
-        <button class="red" onclick="addBl()">إضافة للقائمة السوداء</button>
-      </div>
-    </div>
-  </div>
-</div>
-<div id="msg"></div>
 <script>
 const $ = id => document.getElementById(id);
-let tok = localStorage.getItem('ps_tok') || '', state = null, selLat = null, selLng = null, map, marker;
+let tok = localStorage.getItem('ps_tok') || '', state = null, selLat = 35.8711, selLng = 2.0281, map, marker, adminIdImg = '';
 const toast = t => { const m=$('msg'); m.textContent=t; m.style.display='block'; setTimeout(()=>m.style.display='none',3500); };
 
 async function api(path, body) {
@@ -120,10 +21,13 @@ function out() { tok = ''; localStorage.removeItem('ps_tok'); $('app').style.dis
 function start() { $('loginBox').style.display = 'none'; $('app').style.display = 'block'; initMap(); load(); }
 
 function initMap() {
-  if (map) return;
-  map = L.map('map').setView([35.8711, 2.0281], 14);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM' }).addTo(map);
-  map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+  if (!map) {
+    map = L.map('map').setView([35.8711, 2.0281], 14);
+    L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OSM' }).addTo(map);
+    marker = L.marker([35.8711, 2.0281]).addTo(map);
+    map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+  }
+  setTimeout(() => map.invalidateSize(), 350);
 }
 function setPin(lat, lng) {
   selLat = Number(lat.toFixed(6)); selLng = Number(lng.toFixed(6));
@@ -131,7 +35,25 @@ function setPin(lat, lng) {
   map.setView([selLat, selLng], 16);
   $('gpsTxt').textContent = selLat + ', ' + selLng;
 }
-function myGps() { navigator.geolocation?.getCurrentPosition(p => setPin(p.coords.latitude, p.coords.longitude), () => toast('فعّل GPS')); }
+function myGps() { navigator.geolocation?.getCurrentPosition(p => setPin(p.coords.latitude, p.coords.longitude), () => toast('فعّل GPS في الهاتف'), { enableHighAccuracy: true }); }
+
+function readAdminId(inp) {
+  const f = inp.files?.[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      const w = Math.min(720, img.width);
+      c.width = w; c.height = Math.round(img.height * (w / img.width));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      adminIdImg = c.toDataURL('image/jpeg', 0.65);
+      $('rIdPrev').src = adminIdImg; $('rIdPrev').style.display = 'block';
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(f);
+}
 
 function checkAge() {
   const v = $('rDob').value;
@@ -155,9 +77,10 @@ async function load() {
     $('statsBox').innerHTML = `زيارات اليوم: <b>${state.stats.today}</b> | الإجمالي: <b>${state.stats.total}</b><br>الأكثر طلباً: <b>${top}</b>`;
 
     $('pendCard').style.display = state.pending.length ? 'block' : 'none';
-    $('pendList').innerHTML = state.pending.map(p => `<div class="row" style="border-bottom:1px solid #1e2d42;padding:8px 0">
-      <div><b>${p.customer_name}</b> (${p.phone}) — ${p.c_label} (${p.duration_label})<br><small>${p.address}</small></div>
-      <button class="green" style="width:auto" onclick='fillPend(${JSON.stringify(p)})'>تجهيز الكراء</button>
+    $('pendList').innerHTML = state.pending.map(p => `<div style="border-bottom:1px solid #263850;padding:10px 0">
+      <div class="row"><div><b>${p.customer_name}</b> (${p.phone}) — ${p.c_label} (${p.duration_label})<br><small style="color:#cbd5e1">${p.address}</small></div>
+      <button class="green" style="width:auto" onclick='fillPend(${JSON.stringify(p)})'>تجهيز الكراء</button></div>
+      ${p.id_image ? `<img src="${p.id_image}" style="max-height:110px;border-radius:8px;margin-top:6px;border:1px solid #38bdf8">` : ''}
     </div>`).join('');
 
     $('conGrid').innerHTML = state.consoles.map(c => {
@@ -165,24 +88,25 @@ async function load() {
       const gps = (c.lat && c.lng) ? `<a href="https://google.com{c.lat},${c.lng}" target="_blank" style="color:#38bdf8">📍 موقع السكن GPS</a>` : '';
       return `<div class="con ${ok?'':'rented'}">
         <div class="row" style="justify-content:space-between"><b>${c.label} (${c.model})</b><span class="badge ${ok?'b-ok':'b-no'}">${ok?'🟢 متاح':'🔴 محجوز'}</span></div>
-        <small style="color:#94a3b8">SN: ${c.serial}</small>
+        <small style="color:#cbd5e1">SN: ${c.serial}</small>
         ${ok ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${c.id})">+ اختيار للكراء</button>`
              : `<div style="font-size:13px;margin-top:8px">الزبون: <b>${c.customer_name}</b> (${c.r_phone})<br>السكن: ${c.address} ${gps}<br>المسؤول: ${c.staff_name}</div>
                 <div class="row"><a href="/receipt?code=${c.receipt_code}" target="_blank"><button type="button" class="ghost" style="width:100%">🖨️ الوصل</button></a><button class="green" onclick="retCon(${c.id})">إرجاع للمحل</button></div>`}
       </div>`;
-    }).join('') || '<p>أضف أول جهاز من الأسفل</p>';
+    }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز من قسم ➕ إضافة جهاز (PlayStation / Xbox)</p>';
 
     const avail = state.consoles.filter(c => c.status === 'available');
     $('rCon').innerHTML = avail.map(c => `<option value="${c.id}">${c.label} (${c.model})</option>`).join('') || '<option value="">كل الأجهزة محجوزة</option>';
     calcPrice();
-    $('staffList').innerHTML = state.staff.map(s => `<div class="row" style="border-top:1px solid #1e2d42;padding:6px 0"><span>${s.first_name} ${s.last_name} (${s.phone})</span><button class="ghost" onclick="togStaff(${s.id})">${s.active?'تجميد':'تفعيل'}</button></div>`).join('');
+    $('staffList').innerHTML = state.staff.map(s => `<div class="row" style="border-top:1px solid #263850;padding:6px 0"><span>${s.first_name} ${s.last_name} (${s.phone})</span><button class="ghost" onclick="togStaff(${s.id})">${s.active?'تجميد':'تفعيل'}</button></div>`).join('');
   } catch (e) { toast(e.message); }
 }
 
 function fillPend(p) {
   $('pendId').value = p.id; $('rCon').value = p.console_id; $('rName').value = p.customer_name;
   $('rPhone').value = p.phone; $('rAddr').value = p.address; $('rDeliv').value = p.delivery_mode;
-  $('rDob').value = p.birth_date || ''; checkAge();
+  $('rDob').value = p.birth_date || '2000-01-01'; checkAge();
+  if (p.id_image) { adminIdImg = p.id_image; $('rIdPrev').src = p.id_image; $('rIdPrev').style.display = 'block'; }
   $('rPrice').value = p.price_dzd; if (p.lat && p.lng) setPin(p.lat, p.lng); $('rNid').focus();
 }
 function pickCon(id) { $('pendId').value=''; $('rCon').value = id; calcPrice(); $('rName').focus(); }
