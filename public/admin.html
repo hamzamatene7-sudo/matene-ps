@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>لوحة الإدارة — matene Gaming</title>
-  <link rel="stylesheet" href="https://unpkg.com">
-  <script src="https://unpkg.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     *{box-sizing:border-box}
     body{margin:0;padding:12px;background:#0b111a;color:#f8fafc;font-family:system-ui,-apple-system,Tahoma,sans-serif;line-height:1.5}
@@ -127,7 +127,7 @@ function start() { $('loginBox').style.display = 'none'; $('app').style.display 
 function initMap() {
   if (!map) {
     map = L.map('map').setView([35.8711, 2.0281], 14);
-    L.tileLayer('https://openstreetmap.org{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     marker = L.marker([35.8711, 2.0281]).addTo(map);
     map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
   }
@@ -146,7 +146,7 @@ async function load() {
     $('statsBox').innerHTML = `زيارات اليوم: <b>${state.stats.today}</b> | الإجمالي: <b>${state.stats.total}</b><br>الأكثر طلباً: <b>${top}</b>`;
     $('pendCard').style.display = state.pending.length ? 'block' : 'none';
     $('pendList').innerHTML = state.pending.map(p => `<div style="border-bottom:1px solid #263850;padding:10px 0"><div class="row"><div><b>${p.customer_name}</b> (${p.phone}) — ${p.c_label} (${p.duration_label})<br><small style="color:#cbd5e1">${p.address}</small></div><button class="green" style="width:auto" onclick='fillPend(${JSON.stringify(p)})'>تجهيز الكراء</button></div>${p.id_image ? `<img src="${p.id_image}" style="max-height:110px;border-radius:8px;margin-top:6px;border:1px solid #38bdf8">` : ''}</div>`).join('');
-    $('conGrid').innerHTML = state.consoles.map(c => { const ok = c.status === 'available'; const gps = (c.lat && c.lng) ? `<a href="https://google.com{c.lat},${c.lng}" target="_blank" style="color:#38bdf8">📍 GPS</a>` : ''; return `<div class="con ${ok?'':'rented'}"><div class="row" style="justify-content:space-between"><b>${c.label} (${c.model})</b><span class="badge ${ok?'b-ok':'b-no'}">${ok?'🟢 متاح':'🔴 محجوز'}</span></div><small style="color:#cbd5e1">SN: ${c.serial}</small>${ok ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${c.id})">+ اختيار للكراء</button>` : `<div style="font-size:13px;margin-top:8px">الزبون: <b>${c.customer_name}</b> (${c.r_phone})<br>السكن: ${c.address} ${gps}<br>المسؤول: ${c.staff_name}</div><div class="row"><a href="/receipt?code=${c.receipt_code}" target="_blank"><button type="button" class="ghost" style="width:100%">🖨️ الوصل</button></a><button class="green" onclick="retCon(${c.id})">إرجاع</button></div>`}</div>`; }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز</p>';
+    $('conGrid').innerHTML = state.consoles.map(c => { const ok = c.status === 'available'; const gps = (c.lat && c.lng) ? `<a href="https://www.google.com/maps?q=${c.lat},${c.lng}" target="_blank" style="color:#38bdf8">📍 GPS</a>` : ''; return `<div class="con ${ok?'':'rented'}"><div class="row" style="justify-content:space-between"><b>${c.label} (${c.model})</b><span class="badge ${ok?'b-ok':'b-no'}">${ok?'🟢 متاح':'🔴 محجوز'}</span></div><small style="color:#cbd5e1">SN: ${c.serial}</small>${ok ? `<button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${c.id})">+ اختيار للكراء</button>` : `<div style="font-size:13px;margin-top:8px">الزبون: <b>${c.customer_name}</b> (${c.r_phone})<br>السكن: ${c.address} ${gps}<br>المسؤول: ${c.staff_name}</div><div class="row"><a href="/receipt?code=${c.receipt_code}" target="_blank"><button type="button" class="ghost" style="width:100%">🖨️ الوصل</button></a><button class="green" onclick="retCon(${c.id})">إرجاع</button></div>`}</div>`; }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز</p>';
     const avail = state.consoles.filter(c => c.status === 'available');
     $('rCon').innerHTML = avail.map(c => `<option value="${c.id}">${c.label} (${c.model})</option>`).join('') || '<option value="">كل الأجهزة محجوزة</option>';
     calcPrice();
