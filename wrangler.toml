@@ -7,4 +7,5 @@ assets = { directory = "./public", binding = "ASSETS" }
 binding = "DB"
 database_name = "matene_ps"
 database_id = "9d29bf39-5a8b-45e6-bb06-be94c925a749"
-
+[vars]
+ADMIN_PASSWORD = "hamzahamza123"
