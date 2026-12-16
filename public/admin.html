@@ -192,10 +192,11 @@ async function api(path, body) {
   return d;
 }
 $('btnIn').onclick = async () => {
-  const d = await fetch('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: $('lPhone').value, pin: $('lPin').value }) }).then(r => r.json());
-  if (!d.ok) { $('lErr').textContent = d.error || 'خطأ'; return; }
-  tok = d.token; localStorage.setItem('ps_tok', tok); start();
-};
+    try {
+      const d = await api('/api/login', { phone: $('lPhone').value.trim(), pin: $('lPin').value.trim() });
+      tok = d.token; localStorage.setItem('ps_tok', tok); start();
+    } catch (e) { $('lErr').textContent = e.message; }
+  };
 function out() { tok = ''; localStorage.removeItem('ps_tok'); $('app').style.display = 'none'; $('loginBox').style.display = 'block'; }
 function start() { $('loginBox').style.display = 'none'; $('app').style.display = 'block'; initMap(); load(); }
 function initMap() {
