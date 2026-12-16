@@ -51,6 +51,8 @@
     @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.35)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
     .soon-box{background:#2a1d05;border:1.5px solid var(--gold);color:#fde68a;padding:8px 12px;border-radius:12px;margin-top:8px;font-weight:800;font-size:12.5px}
     .trusted-box{background:#0e2a1c;border:1.5px solid var(--green);color:#86efac;padding:7px 12px;border-radius:12px;margin-top:8px;font-weight:800;font-size:12.5px}
+    .app-box{background:#0e2438;border:1.5px solid var(--blue);color:#7dd3fc;padding:6px 12px;border-radius:12px;margin-top:8px;font-weight:800;font-size:12.5px;display:inline-block}
+    .disc-box{background:#0e2a1c;border:1.5px solid var(--gold);color:#fde68a;padding:6px 12px;border-radius:12px;margin-top:8px;font-weight:800;font-size:12.5px;display:inline-block}
     .cd{font-size:22px;font-weight:900;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:1px;color:#fecaca}
     .cd.gold{color:var(--gold2)}
     .id-box{border:1.5px dashed var(--blue);background:#0c1826;border-radius:12px;padding:10px;text-align:center;cursor:pointer;color:#7dd3fc;font-size:13px;font-weight:700;margin-top:6px}
@@ -69,18 +71,25 @@
     .sw input:checked+span::before{transform:translateX(-24px)}
     .cd60{background:#132243;border:1px solid var(--blue);border-radius:10px;padding:6px 10px;margin-top:6px;font-size:12px;color:#7dd3fc;font-weight:700}
     .con-img-prev{width:64px;height:80px;object-fit:contain;border-radius:8px;border:1px solid var(--line2);background:#070b11;margin-top:6px}
+    .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+    .stat{background:#0c1626;border:1px solid var(--line2);border-radius:14px;padding:10px 12px;text-align:center}
+    .stat b{display:block;font-size:22px;color:var(--gold2);font-variant-numeric:tabular-nums}
+    .stat span{font-size:11.5px;color:var(--mut);font-weight:700}
+    .lead-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:7px 0;font-size:13px}
+    .win-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:7px 0;font-size:13px;background:#0e2a1c;border-radius:8px}
     footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--mut)}
     footer b{color:var(--gold2)}
   </style>
 </head>
 <body>
 <div id="loginBox" class="card" style="max-width:380px;margin:50px auto">
-  <h2>🔐 دخول الإدارة — matene</h2>
+  <h2>دخول الإدارة — matene</h2>
   <input id="lPhone" placeholder="هاتف المسؤول (اتركه فارغاً للمدير)">
   <input id="lPin" type="password" placeholder="الكود السري">
   <button id="btnIn">دخول</button>
   <div id="lErr" style="color:#fca5a5;font-size:13px;margin-top:8px"></div>
 </div>
+
 <div id="app" class="wrap" style="display:none">
   <header class="top">
     <div class="top-row">
@@ -88,177 +97,998 @@
         <span class="logo">🎮</span>
         <div><h1>لوحة الإدارة — matene</h1><small id="uInfo"></small></div>
       </div>
-      <span class="verified">✔ منصة رسمية موثّقة</span>
+      <span class="verified">منصة رسمية موثّقة</span>
     </div>
+
     <nav class="quicknav">
-      <a class="here" href="/admin">🛒 كراء الألعاب (PS &amp; Xbox)</a>
-      <a href="https://thenia-delivery-v2.hamzamatene7.workers.dev" target="_blank" rel="noopener">🚚 التوصيل السريع (Livraison)</a>
+      <a class="here" href="/admin">🛒 كراء الألعاب</a>
+      <a href="https://thenia-delivery-v2.hamzamatene7.workers.dev" target="_blank" rel="noopener">🚚 التوصيل السريع</a>
     </nav>
   </header>
 
   <div class="card row" style="justify-content:space-between">
-    <h2 style="margin:0">📊 إحصائيات الزيارات والطلب</h2>
-    <div class="row" style="width:auto;flex:none"><button class="ghost" onclick="load()">تحديث</button><button class="ghost" onclick="out()">خروج</button></div>
+    <h2 style="margin:0">مراقبة الأجهزة والزوار</h2>
+    <div class="row" style="width:auto;flex:none">
+      <button class="ghost" onclick="load()">تحديث</button>
+      <button class="ghost" onclick="out()">خروج</button>
+    </div>
   </div>
-  <div class="card"><div id="statsBox" style="font-size:14px;color:#e2e8f0">جارٍ التحميل...</div></div>
 
-  <div id="settingsCard" class="card" style="display:none"><h2>⚙️ إعدادات المنصة (للمدير العام)</h2>
+  <div class="card">
+    <div class="stat-grid" id="statsGrid"></div>
+    <div id="topBox" style="font-size:13px;color:#e2e8f0;margin-top:10px"></div>
+  </div>
+
+  <div id="settingsCard" class="card" style="display:none">
+    <h2>إعدادات المنصة</h2>
+
     <div class="switch">
       <div class="sw-label">إظهار خيار «ساعتين» للزبائن<small>عند الإيقاف يختفي خيار ساعتين من شاشة الزبون</small></div>
       <label class="sw"><input type="checkbox" id="swTwo" onchange="saveSettings()"><span></span></label>
     </div>
+
     <div class="switch">
-      <div class="sw-label">الإلغاء التلقائي بعد ساعة (60 دقيقة)<small>يُلغى حجز الزبون أونلاين تلقائياً إذا لم يُؤكَّد خلال 60 دقيقة</small></div>
+      <div class="sw-label">الإلغاء التلقائي بعد ساعة<small>يُلغى الحجز أونلاين إذا لم يُؤكَّد خلال 60 دقيقة</small></div>
       <label class="sw"><input type="checkbox" id="swAuto" onchange="saveSettings()"><span></span></label>
     </div>
+
+    <div class="switch">
+      <div class="sw-label">📘 بارطاجي في فيسبوك (خصم 20%)<small>تشغيل أو إيقاف عرض البارطاج للزبائن في أي وقت</small></div>
+      <label class="sw"><input type="checkbox" id="swRef" onchange="saveSettings()"><span></span></label>
+    </div>
+
     <div class="row" style="margin-top:8px">
-      <div><label>سعر غرامة التأخير (Pénalité) عن كل ساعة تأخير</label><input id="setPen" type="number" min="0"></div>
-      <div style="display:flex;align-items:flex-end"><button onclick="saveSettings()">💾 حفظ الإعدادات</button></div>
+      <div>
+        <label>سعر غرامة التأخير عن كل ساعة</label>
+        <input id="setPen" type="number" min="0">
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <button onclick="saveSettings()">حفظ الإعدادات</button>
+      </div>
     </div>
   </div>
 
-  <div id="pendCard" class="card" style="display:none"><h2>🔔 طلبات الزبائن أونلاين (تُلغى تلقائياً بعد ساعة إذا لم تُؤكَّد)</h2><div id="pendList"></div></div>
-  <div class="card"><h2>🕹️ حالة الأجهزة ومراقبة الوقت</h2><div id="conGrid" class="grid"></div></div>
+  <div id="refCard" class="card" style="display:none">
+    <h2>📘 إحصائيات البارطاج (فيسبوك) والفائزون</h2>
+    <div id="refLeaders"></div>
+    <div style="margin-top:12px">
+      <h2 style="font-size:14px">🎉 الفائزون بخصم 20% (10 مشاركات)</h2>
+      <div id="refWinners"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="refResetPhone" dir="ltr" placeholder="رقم الفائز للتصفير">
+      <button class="red" style="max-width:200px" onclick="resetReferral()">تصفير / إلغاء الخصم</button>
+    </div>
+  </div>
+
+  <div id="pendCard" class="card" style="display:none">
+    <h2>طلبات الزبائن أونلاين</h2>
+    <div id="pendList"></div>
+  </div>
+
+  <div class="card">
+    <h2>حالة الأجهزة ومراقبة الوقت</h2>
+    <div id="conGrid" class="grid"></div>
+  </div>
+
   <div class="grid">
     <div class="card">
-      <h2>📝 تسجيل كراء جديد (+18 سنة)</h2>
+      <h2>تسجيل كراء جديد</h2>
+
       <input id="pendId" type="hidden">
-      <label>اختر الجهاز المتاح</label><select id="rCon"></select>
+
+      <label>اختر الجهاز المتاح</label>
+      <select id="rCon" onchange="calcPrice()"></select>
+
       <div class="row">
-        <div><label>الاسم</label><input id="rFirstName" placeholder="اسم الزبون"></div>
-        <div><label>اللقب</label><input id="rLastName" placeholder="لقب الزبون"></div>
+        <div>
+          <label>الاسم</label>
+          <input id="rFirstName" placeholder="اسم الزبون">
+        </div>
+        <div>
+          <label>اللقب</label>
+          <input id="rLastName" placeholder="لقب الزبون">
+        </div>
       </div>
-      <label>تاريخ الميلاد (+18)</label><input id="rDob" type="date" value="2000-01-01" onchange="checkAge()">
-      <div id="ageWarn" class="warn">🚫 قاصر (أقل من 18 سنة) — ممنوع الكراء!</div>
+
+      <label>تاريخ الميلاد</label>
+      <input id="rDob" type="date" value="2000-01-01" onchange="checkAge()">
+
+      <div id="ageWarn" class="warn">قاصر — ممنوع الكراء لمن هم أقل من 18 سنة</div>
       <div id="blWarn" class="warn"></div>
-      <label>🪪 صورة بطاقة التعريف الوطنية</label>
-      <div class="id-box" onclick="$('rIdFile').click()">📷 اضغط لتصوير بطاقة التعريف<input id="rIdFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="readAdminId(this)"><img id="rIdPrev" alt=""></div>
-      <label>📞 رقم هاتف الزبون (قابل للاتصال المباشر)</label><input id="rPhone" dir="ltr" type="tel" placeholder="0665 42 11 90">
-      <label>مكان السكن</label><input id="rAddr" placeholder="مكان السكن في ثنية الحد">
-      <div class="row" style="margin-top:8px"><button type="button" class="ghost" onclick="myGps()">📍 GPS تلقائي</button><small id="gpsTxt" style="color:#cbd5e1">اضغط الخريطة لتحديد الدار</small></div>
-      <div id="map"></div>
-      <label>طريقة التسليم</label><select id="rDeliv"><option value="pickup">🏪 استلام من المحل</option><option value="driver">🚚 توصيل للدار عبر سائق</option></select>
-      <label>الملحقات والصوالح</label><input id="rAcc" value="2 مانيتات + كابل HDMI + كابل شحن">
-      <div class="row">
-        <div><label>المدة</label><select id="rDur" onchange="calcPrice()"><option value="2">ساعتين</option><option value="12">ليلة كاملة</option><option value="24" selected>24 ساعة</option></select></div>
-        <div><label>السعر (دج)</label><input id="rPrice" type="number"></div>
+
+      <label>عدد المانيطات المطلوبة</label>
+      <select id="rManitas">
+        <option value="1">1 مانيتة</option>
+        <option value="2" selected>2 مانيتات</option>
+        <option value="3">3 مانيتات</option>
+        <option value="4">4 مانيتات</option>
+      </select>
+
+      <label>صورة بطاقة التعريف الوطنية</label>
+      <div class="id-box" onclick="$('rIdFile').click()">
+        اضغط لتصوير بطاقة التعريف
+        <input id="rIdFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="readAdminId(this)">
+        <img id="rIdPrev" alt="">
       </div>
-      <button id="btnRent" class="green" style="margin-top:12px" onclick="rentNow()">✅ تأكيد الكراء وطباعة الوصل</button>
+
+      <label>رقم هاتف الزبون</label>
+      <input id="rPhone" dir="ltr" type="tel" placeholder="0665 42 11 90">
+
+      <label>مكان السكن</label>
+      <input id="rAddr" placeholder="مكان السكن في ثنية الحد">
+
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="ghost" onclick="myGps()">تحديد GPS</button>
+        <small id="gpsTxt" style="color:#cbd5e1">اضغط الخريطة لتحديد الدار</small>
+      </div>
+
+      <div id="map"></div>
+
+      <label>طريقة التسليم</label>
+      <select id="rDeliv">
+        <option value="pickup">استلام من المحل</option>
+        <option value="driver">توصيل للدار عبر سائق</option>
+      </select>
+
+      <label>الملحقات والصوالح</label>
+      <input id="rAcc" value="كابل HDMI + كابل شحن">
+
+      <div class="row">
+        <div>
+          <label>المدة</label>
+          <select id="rDur" onchange="calcPrice()">
+            <option value="2">ساعتين</option>
+            <option value="12">ليلة كاملة</option>
+            <option value="24" selected>24 ساعة</option>
+          </select>
+        </div>
+        <div>
+          <label>السعر</label>
+          <input id="rPrice" type="number">
+        </div>
+      </div>
+
+      <button id="btnRent" class="green" style="margin-top:12px" onclick="rentNow()">تأكيد الكراء وطباعة الوصل</button>
     </div>
+
     <div>
       <div class="card">
-        <h2>➕ إضافة جهاز (PlayStation / Xbox)</h2>
+        <h2>إضافة جهاز</h2>
+
         <div class="row">
-          <div><label>اسم الجهاز</label><input id="cLab" placeholder="PS5 #1 أو PS2 #1"></div>
-          <div><label>الموديل</label>
+          <div>
+            <label>اسم الجهاز</label>
+            <input id="cLab" placeholder="PS5 #1 أو Xbox #2">
+          </div>
+          <div>
+            <label>الموديل</label>
             <select id="cMod">
-              <optgroup label="PlayStation"><option>PS5</option><option>PS5 Slim</option><option>PS5 Pro</option><option>PS4</option><option>PS4 Slim</option><option>PS4 Pro</option><option>PS3</option><option>PS2</option></optgroup>
-              <optgroup label="Xbox"><option>Xbox Series X</option><option>Xbox Series S</option><option>Xbox One X</option><option>Xbox One S</option><option>Xbox 360</option></optgroup>
+              <optgroup label="PlayStation">
+                <option>PS5</option>
+                <option>PS5 Slim</option>
+                <option>PS5 Pro</option>
+                <option>PS4</option>
+                <option>PS4 Slim</option>
+                <option>PS4 Pro</option>
+                <option>PS3</option>
+                <option>PS2</option>
+              </optgroup>
+              <optgroup label="Xbox">
+                <option>Xbox Series X</option>
+                <option>Xbox Series S</option>
+                <option>Xbox One X</option>
+                <option>Xbox One S</option>
+                <option>Xbox 360</option>
+              </optgroup>
             </select>
           </div>
         </div>
-        <label>الرقم التسلسلي (Serial)</label><input id="cSer" placeholder="Serial">
-        <div class="row"><div><label>ساعة</label><input id="cPh" type="number" value="200"></div><div><label>ليلة</label><input id="cPn" type="number" value="1000"></div><div><label>24س</label><input id="cPd" type="number" value="1500"></div></div>
-        <label>📷 صورة الجهاز الحقيقية</label>
-        <div class="id-box" onclick="$('cImgFile').click()">📷 التقاط أو اختيار صورة الجهاز<input id="cImgFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="readConImg(this)"><img id="cImgPrev" class="con-img-prev" alt=""></div>
+
+        <label>الرقم التسلسلي</label>
+        <input id="cSer" placeholder="Serial">
+
+        <div class="row">
+          <div>
+            <label>ساعة</label>
+            <input id="cPh" type="number" value="200">
+          </div>
+          <div>
+            <label>ليلة</label>
+            <input id="cPn" type="number" value="1000">
+          </div>
+          <div>
+            <label>24 ساعة</label>
+            <input id="cPd" type="number" value="1500">
+          </div>
+        </div>
+
+        <label>عدد المانيطات المرفقة</label>
+        <select id="cMan">
+          <option value="1">1 مانيتة</option>
+          <option value="2" selected>2 مانيتات</option>
+          <option value="3">3 مانيتات</option>
+          <option value="4">4 مانيتات</option>
+        </select>
+
+        <label>الألعاب المثبتة (افصل بفاصلة)</label>
+        <input id="cGames" placeholder="FC 25, GTA V, PES 2021">
+
+        <label>صورة الجهاز الحقيقية</label>
+        <div class="id-box" onclick="$('cImgFile').click()">
+          التقاط أو اختيار صورة الجهاز
+          <input id="cImgFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="readConImg(this)">
+          <img id="cImgPrev" class="con-img-prev" alt="">
+        </div>
+
         <button style="margin-top:10px" onclick="addCon()">إضافة الجهاز</button>
       </div>
+
       <div id="staffCard" class="card" style="display:none">
-        <h2>👤 المسؤولون</h2>
-        <div class="row"><input id="sFn" placeholder="الاسم"><input id="sLn" placeholder="اللقب"></div>
-        <div class="row"><input id="sPh" placeholder="الهاتف"><input id="sPin" placeholder="كود 4+ أرقام"></div>
+        <h2>المسؤولون</h2>
+        <div class="row">
+          <input id="sFn" placeholder="الاسم">
+          <input id="sLn" placeholder="اللقب">
+        </div>
+        <div class="row">
+          <input id="sPh" placeholder="الهاتف">
+          <input id="sPin" placeholder="كود 4 أرقام أو أكثر">
+        </div>
         <button onclick="addStaff()">إضافة المسؤول</button>
         <div id="staffList" style="margin-top:10px;font-size:13px"></div>
       </div>
+
       <div class="card">
-        <h2>🚫 القائمة السوداء</h2>
-        <input id="bPhone" inputmode="tel" placeholder="رقم هاتف الزبون"><input id="bName" placeholder="الاسم واللقب"><input id="bReas" placeholder="السبب">
+        <h2>القائمة السوداء</h2>
+        <input id="bPhone" inputmode="tel" placeholder="رقم هاتف الزبون">
+        <input id="bName" placeholder="الاسم واللقب">
+        <input id="bReas" placeholder="السبب">
         <button class="red" onclick="addBl()">إضافة للقائمة السوداء</button>
       </div>
     </div>
   </div>
-  <footer>منصة <b>matene</b> — الخدمات الذكية في ثنية الحد | لوحة تحكم قسم كراء الألعاب</footer>
+
+  <footer>منصة matene — الخدمات الذكية في ثنية الحد</footer>
 </div>
+
 <div id="msg"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-let tok = localStorage.getItem('ps_tok') || '', state = null, selLat = 35.8711, selLng = 2.0281, map, marker, adminIdImg = '', conImg = '';
-const toast = t => { const m=$('msg'); m.textContent=t; m.style.display='block'; setTimeout(()=>m.style.display='none',3500); };
+
+let tok = localStorage.getItem('ps_tok') || '';
+let state = null;
+let selLat = 35.8711;
+let selLng = 2.0281;
+let map;
+let marker;
+let adminIdImg = '';
+let conImg = '';
+
+const toast = message => {
+  const element = $('msg');
+  element.textContent = message;
+  element.style.display = 'block';
+  setTimeout(() => {
+    element.style.display = 'none';
+  }, 3500);
+};
+
 async function api(path, body) {
-  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: body ? JSON.stringify(body) : undefined });
-  const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { out(); throw new Error('انتهت الجلسة'); }
-  if (!r.ok) throw new Error(d.error || 'خطأ');
-  return d;
+  const response = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + tok
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (response.status === 401) {
+    out();
+    throw new Error('انتهت الجلسة');
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || 'حدث خطأ');
+  }
+
+  return data;
 }
+
 $('btnIn').onclick = async () => {
-    try {
-      const d = await api('/api/login', { phone: $('lPhone').value.trim(), pin: $('lPin').value.trim() });
-      tok = d.token; localStorage.setItem('ps_tok', tok); start();
-    } catch (e) { $('lErr').textContent = e.message; }
-  };
-function out() { tok = ''; localStorage.removeItem('ps_tok'); $('app').style.display = 'none'; $('loginBox').style.display = 'block'; }
-function start() { $('loginBox').style.display = 'none'; $('app').style.display = 'block'; initMap(); load(); }
+  $('lErr').textContent = '';
+
+  try {
+    const data = await api('/api/login', {
+      phone: $('lPhone').value,
+      pin: $('lPin').value
+    });
+
+    tok = data.token;
+    localStorage.setItem('ps_tok', tok);
+    start();
+  } catch (error) {
+    $('lErr').textContent = error.message || 'بيانات الدخول غير صحيحة';
+  }
+};
+
+function out() {
+  tok = '';
+  localStorage.removeItem('ps_tok');
+  $('app').style.display = 'none';
+  $('loginBox').style.display = 'block';
+}
+
+function start() {
+  $('loginBox').style.display = 'none';
+  $('app').style.display = 'block';
+  initMap();
+  load();
+}
+
 function initMap() {
   if (!map) {
     map = L.map('map').setView([35.8711, 2.0281], 14);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: 'OpenStreetMap'
+    }).addTo(map);
+
     marker = L.marker([35.8711, 2.0281]).addTo(map);
-    map.on('click', e => setPin(e.latlng.lat, e.latlng.lng));
+    map.on('click', event => setPin(event.latlng.lat, event.latlng.lng));
   }
+
   setTimeout(() => map.invalidateSize(), 400);
 }
-function setPin(lat, lng) { selLat = Number(lat.toFixed(6)); selLng = Number(lng.toFixed(6)); if (marker) marker.setLatLng([selLat, selLng]); else marker = L.marker([selLat, selLng]).addTo(map); map.setView([selLat, selLng], 16); $('gpsTxt').textContent = selLat + ', ' + selLng; }
-function myGps() { navigator.geolocation?.getCurrentPosition(p => setPin(p.coords.latitude, p.coords.longitude), () => toast('فعّل GPS في الهاتف'), { enableHighAccuracy: true }); }
-function compress(input, maxW, cb) {
-  const f = input.files?.[0]; if (!f) return;
-  if (!f.type || !f.type.startsWith('image/')) { toast('يرجى اختيار ملف صورة'); input.value = ''; return; }
-  const r = new FileReader();
-  r.onload = e => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); const w = Math.min(maxW, img.width); c.width = w; c.height = Math.round(img.height * (w / img.width)); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); cb(c.toDataURL('image/jpeg', 0.65)); }; img.onerror = () => { toast('تعذر قراءة الصورة'); input.value = ''; }; img.src = e.target.result; };
-  r.onerror = () => { toast('تعذر تحميل الصورة'); input.value = ''; };
-  r.readAsDataURL(f);
+
+function setPin(lat, lng) {
+  selLat = Number(lat.toFixed(6));
+  selLng = Number(lng.toFixed(6));
+
+  if (marker) {
+    marker.setLatLng([selLat, selLng]);
+  } else {
+    marker = L.marker([selLat, selLng]).addTo(map);
+  }
+
+  map.setView([selLat, selLng], 16);
+  $('gpsTxt').textContent = selLat + ', ' + selLng;
 }
-function readAdminId(inp) { compress(inp, 720, d => { adminIdImg = d; $('rIdPrev').src = d; $('rIdPrev').style.display = 'block'; }); }
-function readConImg(inp) { compress(inp, 800, d => { conImg = d; $('cImgPrev').src = d; $('cImgPrev').style.display = 'block'; }); }
-function checkAge() { const v = $('rDob').value; if (!v) return false; const b = new Date(v), t = new Date(); let age = t.getFullYear() - b.getFullYear(); if (t.getMonth() < b.getMonth() || (t.getMonth() === b.getMonth() && t.getDate() < b.getDate())) age--; const minor = age < 18; $('ageWarn').style.display = minor ? 'block' : 'none'; $('btnRent').disabled = minor; $('btnRent').style.opacity = minor ? '.45' : '1'; return !minor; }
-function fmtDT(ts) { if (!ts) return ''; const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; }
+
+function myGps() {
+  navigator.geolocation?.getCurrentPosition(
+    position => setPin(position.coords.latitude, position.coords.longitude),
+    () => toast('فعّل GPS في الهاتف'),
+    { enableHighAccuracy: true }
+  );
+}
+
+function compress(input, maxWidth, callback) {
+  const file = input.files?.[0];
+
+  if (!file) {
+    return;
+  }
+
+  if (!file.type || !file.type.startsWith('image/')) {
+    toast('يرجى اختيار ملف صورة');
+    input.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = event => {
+    const image = new Image();
+
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      const width = Math.min(maxWidth, image.width);
+
+      canvas.width = width;
+      canvas.height = Math.round(image.height * (width / image.width));
+
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      callback(canvas.toDataURL('image/jpeg', 0.65));
+    };
+
+    image.onerror = () => {
+      toast('تعذر قراءة الصورة');
+      input.value = '';
+    };
+
+    image.src = event.target.result;
+  };
+
+  reader.onerror = () => {
+    toast('تعذر تحميل الصورة');
+    input.value = '';
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function readAdminId(input) {
+  compress(input, 720, image => {
+    adminIdImg = image;
+    $('rIdPrev').src = image;
+    $('rIdPrev').style.display = 'block';
+  });
+}
+
+function readConImg(input) {
+  compress(input, 800, image => {
+    conImg = image;
+    $('cImgPrev').src = image;
+    $('cImgPrev').style.display = 'block';
+  });
+}
+
+function checkAge() {
+  const value = $('rDob').value;
+
+  if (!value) {
+    return false;
+  }
+
+  const birthDate = new Date(value);
+  const today = new Date();
+
+  let age = today.getFullYear() - birthDate.getFullYear();
+
+  if (
+    today.getMonth() < birthDate.getMonth() ||
+    (
+      today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate()
+    )
+  ) {
+    age--;
+  }
+
+  const minor = age < 18;
+
+  $('ageWarn').style.display = minor ? 'block' : 'none';
+  $('btnRent').disabled = minor;
+  $('btnRent').style.opacity = minor ? '.45' : '1';
+
+  return !minor;
+}
+
+function formatDateTime(timestamp) {
+  if (!timestamp) {
+    return '';
+  }
+
+  const date = new Date(timestamp * 1000);
+  const pad = value => String(value).padStart(2, '0');
+
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function saveSettings() {
-  api('/api/settings', { show_two_hours: $('swTwo').checked, auto_cancel: $('swAuto').checked, penalty_dzd_per_hour: Number($('setPen').value || 0) })
-    .then(() => { toast('تم حفظ الإعدادات'); load(); })
-    .catch(e => toast(e.message));
+  api('/api/settings', {
+    show_two_hours: $('swTwo').checked,
+    auto_cancel: $('swAuto').checked,
+    referral_enabled: $('swRef').checked,
+    penalty_dzd_per_hour: Number($('setPen').value || 0)
+  })
+    .then(() => {
+      toast('تم حفظ الإعدادات');
+      load();
+    })
+    .catch(error => toast(error.message));
 }
-function tickCd() {
-  document.querySelectorAll('[data-cd]').forEach(el => {
-    const due = Number(el.dataset.cd) * 1000 - Date.now();
-    if (due <= 0) { el.textContent = 'انتهى الوقت'; return; }
-    const s = Math.floor(due / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60, p = n => String(n).padStart(2, '0');
-    el.textContent = `${p(h)}:${p(m)}:${p(sec)}`;
+
+function tickCountdowns() {
+  document.querySelectorAll('[data-cd]').forEach(element => {
+    const due = Number(element.dataset.cd) * 1000 - Date.now();
+
+    if (due <= 0) {
+      element.textContent = 'انتهى الوقت';
+      return;
+    }
+
+    const seconds = Math.floor(due / 1000);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const remainingSeconds = seconds % 60;
+    const pad = value => String(value).padStart(2, '0');
+
+    element.textContent = `${pad(hours)}:${pad(minutes)}:${pad(remainingSeconds)}`;
   });
-  document.querySelectorAll('[data-since]').forEach(el => {
-    const diff = Math.floor(Date.now() / 1000) - Number(el.dataset.since);
-    const h = Math.floor(diff / 3600), m = Math.floor((diff % 3600) / 60), s = diff % 60, p = n => String(n).padStart(2, '0');
-    el.textContent = `${p(h)}:${p(m)}:${p(sec)}`;
+
+  document.querySelectorAll('[data-since]').forEach(element => {
+    const elapsed = Math.max(
+      0,
+      Math.floor(Date.now() / 1000) - Number(element.dataset.since)
+    );
+
+    const hours = Math.floor(elapsed / 3600);
+    const minutes = Math.floor((elapsed % 3600) / 60);
+    const seconds = elapsed % 60;
+    const pad = value => String(value).padStart(2, '0');
+
+    element.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   });
-  document.querySelectorAll('[data-pen]').forEach(el => {
-    const due = Number(el.dataset.due), price = Number(el.dataset.penprice || 0);
-    const lateSec = Math.max(0, Math.floor(Date.now() / 1000) - due);
-    const h = Math.floor(lateSec / 3600), m = Math.floor((lateSec % 3600) / 60);
-    const hoursLate = lateSec / 3600;
-    const pen = lateSec > 0 ? Math.ceil(hoursLate) * price : 0;
-    el.textContent = lateSec > 0 ? `مدة التأخير: ${p(h)}:${p(m)}:${String(lateSec % 60).padStart(2, '0')} — الغرامة المستحقة: ${pen} دج (تُضاف فوق مبلغ الكراء)` : '';
+
+  document.querySelectorAll('[data-pen]').forEach(element => {
+    const due = Number(element.dataset.due);
+    const price = Number(element.dataset.penprice || 0);
+    const lateSeconds = Math.max(0, Math.floor(Date.now() / 1000) - due);
+    const hours = Math.floor(lateSeconds / 3600);
+    const minutes = Math.floor((lateSeconds % 3600) / 60);
+    const pad = value => String(value).padStart(2, '0');
+    const penalty = lateSeconds > 0 ? Math.ceil(lateSeconds / 3600) * price : 0;
+
+    element.textContent = lateSeconds > 0
+      ? `مدة التأخير: ${pad(hours)}:${pad(minutes)}:${pad(lateSeconds % 60)} — الغرامة المستحقة: ${penalty} دج (تُضاف فوق مبلغ الكراء)`
+      : '';
   });
 }
-setInterval(tickCd, 1000);
+
+setInterval(tickCountdowns, 1000);
+
 async function load() {
   try {
     state = await api('/api/state');
+
     $('uInfo').textContent = 'المسؤول: ' + state.user.name;
+
     const isAdmin = !!state.user.isAdmin;
+
     $('staffCard').style.display = isAdmin ? 'block' : 'none';
     $('settingsCard').style.display = isAdmin ? 'block' : 'none';
-    const st = state.settings || {};
-    if (!$('swTwo').matches(':focus')) $('swTwo').checked = !!st.show_two_hours;
-    if (!$('swAuto').matches(':focus')) $('swAuto').checked = !!st.auto_cancel;
-    if (document.activeElement !== $('setPen')) $('setPen').value = st.penalty_dzd_per_hour ?? 0;
-    const top = state.stats.top.map(x => `${x.item_label} (${x.n})`).join(' • ') || 'لا يوجد بعد';
-    $('statsBox').innerHTML = `زيارات اليوم: <b>${state.s
+    $('refCard').style.display = isAdmin ? 'block' : 'none';
+
+    const settings = state.settings || {};
+
+    $('swTwo').checked = !!settings.show_two_hours;
+    $('swAuto').checked = !!settings.auto_cancel;
+    $('swRef').checked = !!settings.referral_enabled;
+    $('setPen').value = settings.penalty_dzd_per_hour ?? 0;
+
+    const stats = state.stats || {};
+
+    $('statsGrid').innerHTML = `
+      <div class="stat"><b>${stats.today ?? 0}</b><span>زيارات اليوم</span></div>
+      <div class="stat"><b>${stats.total ?? 0}</b><span>زيارات إجمالية</span></div>
+      <div class="stat"><b>${stats.install_clicks ?? 0}</b><span>ضغطوا زر التثبيت</span></div>
+      <div class="stat"><b>${stats.installed ?? 0}</b><span>ثبّتوا التطبيق فعلياً</span></div>
+      <div class="stat"><b>${stats.app_bookings ?? 0}</b><span>طلبات من التطبيق 📲</span></div>
+    `;
+
+    const top = stats.top?.map(item => `${item.item_label} (${item.n})`).join(' • ') || 'لا يوجد بعد';
+    $('topBox').innerHTML = `الأكثر طلباً: <b>${top}</b>`;
+
+    const referrals = state.referrals || {};
+
+    $('refLeaders').innerHTML = (referrals.leaders || []).map(leader => `
+      <div class="lead-row">
+        <span>${leader.owner_name || 'زبون'} — <b dir="ltr">${leader.owner_phone}</b></span>
+        <span style="color:var(--gold2);font-weight:900">${leader.n}/10 ${leader.n >= 10 ? '🎉 فائز' : ''}</span>
+      </div>
+    `).join('') || '<div style="color:var(--mut);font-size:13px">لا يوجد مشاركون بعد</div>';
+
+    $('refWinners').innerHTML = (referrals.winners || []).map(winner => `
+      <div class="win-row">
+        <span>🎉 <b dir="ltr">${winner.item_label}</b> — فائز بخصم 20% (10 مشاركات فيسبوك)</span>
+        <small style="color:var(--mut)">${formatDateTime(winner.created_at)}</small>
+      </div>
+    `).join('') || '<div style="color:var(--mut);font-size:13px">لا يوجد فائزون بعد</div>';
+
+    $('pendCard').style.display = state.pending.length ? 'block' : 'none';
+
+    $('pendList').innerHTML = state.pending.map(booking => `
+      <div style="border-bottom:1px solid #263850;padding:10px 0">
+        <div class="row">
+          <div>
+            <b>${booking.customer_name}</b>
+            (<a href="tel:${booking.phone}" style="color:#7dd3fc">${booking.phone}</a>)
+            — ${booking.c_label} (${booking.duration_label})
+            <br>
+            <small style="color:#cbd5e1">${booking.address} — مانيطات: ${booking.manitas_requested || 2}</small>
+            <div class="cd60" data-cd="${booking.created_at + 3600}">المتبقي للتأكيد: --:--:--</div>
+            ${booking.from_app ? '<span class="app-box">📲 زبون التطبيق المثبّت</span>' : ''}
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <button class="green" style="width:auto" onclick='fillPend(${JSON.stringify(booking)})'>تجهيز الكراء</button>
+            ${isAdmin ? `<button class="red" style="width:auto" onclick="cancelBook(${booking.id})">إلغاء الحجز يدوياً</button>` : ''}
+          </div>
+        </div>
+        ${booking.id_image ? `<img src="${booking.id_image}" style="max-height:110px;border-radius:8px;margin-top:6px;border:1px solid #38bdf8" alt="صورة بطاقة التعريف">` : ''}
+      </div>
+    `).join('');
+
+    $('conGrid').innerHTML = state.consoles.map(consoleItem => {
+      const available = consoleItem.status === 'available';
+
+      const gps = consoleItem.lat && consoleItem.lng
+        ? `<a href="https://www.google.com/maps?q=${consoleItem.lat},${consoleItem.lng}" target="_blank" style="color:#38bdf8">GPS</a>`
+        : '';
+
+      const now = Math.floor(Date.now() / 1000);
+      const late = !available && consoleItem.due_at && now > consoleItem.due_at;
+      const soon = !available && consoleItem.due_at && !late && (consoleItem.due_at - now) <= 900;
+
+      const image = consoleItem.image_url
+        ? `<img src="${consoleItem.image_url}" class="con-img-prev" style="display:block" alt="صورة الجهاز">`
+        : '';
+
+      const gamesInfo = `<div style="font-size:12px;color:#fde68a;margin-top:4px">مانيتات: ${consoleItem.manetas_count || 2} • ألعاب: ${consoleItem.games_list || '—'}</div>`;
+
+      if (available) {
+        return `
+          <div class="con">
+            <div class="row" style="justify-content:space-between">
+              <b>${consoleItem.label} (${consoleItem.model})</b>
+              <span class="badge b-ok">متاح</span>
+            </div>
+            <small style="color:#cbd5e1">SN: ${consoleItem.serial}</small>
+            ${image}
+            ${gamesInfo}
+            <button class="ghost" style="width:100%;margin-top:8px" onclick="pickCon(${consoleItem.id})">اختيار للكراء</button>
+          </div>
+        `;
+      }
+
+      const hourlyPrice = consoleItem.r_hours && consoleItem.r_price
+        ? Math.round(consoleItem.r_price / consoleItem.r_hours)
+        : 0;
+
+      return `
+        <div class="con ${late ? 'late' : ''}">
+          <div class="row" style="justify-content:space-between">
+            <b>${consoleItem.label} (${consoleItem.model})</b>
+            <span class="badge b-no">محجوز</span>
+          </div>
+          <small style="color:#cbd5e1">SN: ${consoleItem.serial}</small>
+          ${image}
+          ${gamesInfo}
+
+          <div style="font-size:13px;margin-top:8px">
+            الزبون: <b>${consoleItem.customer_name}</b><br>
+            الهاتف: <a href="tel:${consoleItem.r_phone}" style="color:#7dd3fc;font-weight:800">${consoleItem.r_phone}</a><br>
+            السكن: ${consoleItem.address} ${gps}<br>
+            بدأ الكراء: ${formatDateTime(consoleItem.start_at)} (مرّ <span data-since="${consoleItem.start_at}">--:--:--</span>)<br>
+            الإرجاع المتفق عليه: <b>${formatDateTime(consoleItem.due_at)}</b> (${consoleItem.r_duration || ''})<br>
+            المانيطات المطلوبة: ${consoleItem.r_manitas || 2}<br>
+            المسؤول: ${consoleItem.staff_name}
+          </div>
+
+          <div style="margin-top:8px">
+            الوقت المتبقي:
+            <span class="cd ${soon ? 'gold' : ''}" data-cd="${consoleItem.due_at}">--:--:--</span>
+          </div>
+
+          ${consoleItem.from_app ? '<span class="app-box">📲 زبون التطبيق المثبّت</span>' : ''}
+
+          ${late
+            ? `
+              <div class="late-box">⚠️ تجاوز الوقت المتفق عليه — غرامة تأخير (Pénalité)</div>
+              <div style="color:#fecaca;font-size:12.5px;font-weight:700;margin-top:4px" data-pen="${consoleItem.due_at}" data-due="${consoleItem.due_at}" data-penprice="${hourlyPrice}"></div>
+            `
+            : soon
+              ? '<div class="soon-box">تنبيه: بقي أقل من 15 دقيقة على انتهاء وقت الزبون</div>'
+              : '<div class="trusted-box">⭐ زبون موثوق — ملتزم بالوقت حتى الآن</div>'
+          }
+
+          ${consoleItem.discount_applied ? '<div class="disc-box">🎉 خصم 20% مطبّق تلقائياً (10 مشاركات فيسبوك)</div>' : ''}
+
+          ${consoleItem.id_image ? `
+            <div style="margin-top:8px">
+              <small>صورة بطاقة التعريف:</small><br>
+              <img src="${consoleItem.id_image}" alt="صورة بطاقة التعريف" style="max-width:100%;max-height:130px;border-radius:8px;border:1px solid #38bdf8">
+            </div>
+          ` : ''}
+
+          <div class="row" style="margin-top:10px">
+            <a href="/receipt?code=${consoleItem.receipt_code}" target="_blank" style="flex:1">
+              <button type="button" class="ghost" style="width:100%">الوصل</button>
+            </a>
+            <button class="green" onclick="retCon(${consoleItem.id})">إرجاع</button>
+          </div>
+        </div>
+      `;
+    }).join('') || '<p style="color:#cbd5e1">أضف أول جهاز</p>';
+
+    const availableConsoles = state.consoles.filter(item => item.status === 'available');
+
+    $('rCon').innerHTML = availableConsoles.map(item =>
+      `<option value="${item.id}">${item.label} (${item.model})</option>`
+    ).join('') || '<option value="">كل الأجهزة محجوزة</option>';
+
+    calcPrice();
+
+    $('staffList').innerHTML = state.staff.map(staff => `
+      <div class="row" style="border-top:1px solid #263850;padding:6px 0">
+        <span>${staff.first_name} ${staff.last_name} (${staff.phone})</span>
+        <button class="ghost" onclick="toggleStaff(${staff.id})">${staff.active ? 'تجميد' : 'تفعيل'}</button>
+      </div>
+    `).join('');
+
+    tickCountdowns();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+function fillPend(booking) {
+  $('pendId').value = booking.id;
+  $('rCon').value = booking.console_id;
+
+  const parts = String(booking.customer_name || '').trim().split(/\s+/);
+  const firstName = parts.shift() || '';
+  const lastName = parts.join(' ');
+
+  $('rFirstName').value = booking.first_name || firstName;
+  $('rLastName').value = booking.last_name || lastName;
+  $('rPhone').value = booking.phone;
+  $('rAddr').value = booking.address;
+  $('rDeliv').value = booking.delivery_mode;
+  $('rDob').value = booking.birth_date || '2000-01-01';
+  $('rManitas').value = String(booking.manitas_requested || 2);
+
+  checkAge();
+
+  if (booking.id_image) {
+    adminIdImg = booking.id_image;
+    $('rIdPrev').src = booking.id_image;
+    $('rIdPrev').style.display = 'block';
+  }
+
+  calcPriceFromBooking(booking);
+
+  if (booking.lat && booking.lng) {
+    setPin(booking.lat, booking.lng);
+  }
+
+  $('rFirstName').focus();
+}
+
+function calcPriceFromBooking(booking) {
+  const base = Number(booking.price_dzd || 0);
+  const requested = Number($('rManitas').value || 2);
+  const included = 2;
+  const extraManitas = Math.max(0, requested - included);
+  const extraFee = extraManitas * 100;
+  $('rPrice').value = base + extraFee;
+}
+
+function pickCon(id) {
+  $('pendId').value = '';
+  $('rCon').value = id;
+  calcPrice();
+  $('rFirstName').focus();
+}
+
+function calcPrice() {
+  const consoleItem = state?.consoles?.find(item => item.id == $('rCon').value);
+
+  if (!consoleItem) {
+    return;
+  }
+
+  const hours = Number($('rDur').value);
+
+  $('rPrice').value = hours === 2
+    ? consoleItem.price_hour * 2
+    : hours === 12
+      ? consoleItem.price_night
+      : consoleItem.price_day;
+}
+
+$('rPhone').onblur = async () => {
+  const phone = $('rPhone').value.trim();
+
+  if (!phone) {
+    return;
+  }
+
+  const data = await api('/api/check-id?phone=' + encodeURIComponent(phone)).catch(() => ({}));
+
+  if (data.blacklisted) {
+    $('blWarn').style.display = 'block';
+    $('blWarn').textContent = 'هذا الرقم موجود في القائمة السوداء: ' + data.blacklisted.reason;
+  } else {
+    $('blWarn').style.display = 'none';
+  }
+};
+
+async function rentNow() {
+  if (!checkAge()) {
+    $('ageWarn').style.display = 'block';
+    return;
+  }
+
+  const firstName = $('rFirstName').value.trim();
+  const lastName = $('rLastName').value.trim();
+  const phone = $('rPhone').value.trim();
+
+  if (!firstName || !lastName || !phone) {
+    toast('أدخل الاسم واللقب ورقم الهاتف');
+    return;
+  }
+
+  if (!adminIdImg) {
+    toast('صوّر بطاقة التعريف قبل تأكيد الكراء');
+    return;
+  }
+
+  try {
+    const durationSelect = $('rDur');
+    const pendingBooking = state?.pending?.find(b => String(b.id) === String($('pendId').value || ''));
+
+    const data = await api('/api/rent', {
+      pending_id: Number($('pendId').value || 0),
+      console_id: Number($('rCon').value),
+      first_name: firstName,
+      last_name: lastName,
+      customer_name: firstName + ' ' + lastName,
+      birth_date: $('rDob').value,
+      id_image: adminIdImg,
+      phone,
+      address: $('rAddr').value,
+      lat: selLat,
+      lng: selLng,
+      delivery_mode: $('rDeliv').value,
+      accessories: $('rAcc').value,
+      hours: Number(durationSelect.value),
+      duration_label: durationSelect.options[durationSelect.selectedIndex].text,
+      price_dzd: Number($('rPrice').value),
+      manitas_requested: Number($('rManitas').value || 2),
+      from_app: pendingBooking ? !!pendingBooking.from_app : false
+    });
+
+    toast(data.discount_applied
+      ? `تم تسجيل الكراء — 🎉 خصم 20% مطبّق تلقائياً (السعر النهائي: ${data.final_price} دج)`
+      : 'تم تسجيل الكراء');
+
+    window.open('/receipt?code=' + data.receipt_code, '_blank');
+
+    $('pendId').value = '';
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function retCon(id) {
+  if (!confirm('تأكيد إرجاع الجهاز؟')) {
+    return;
+  }
+
+  try {
+    await api('/api/return', { console_id: id });
+    toast('عاد الجهاز إلى الحالة المتاحة');
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function cancelBook(id) {
+  if (!confirm('إلغاء هذا الحجز؟')) {
+    return;
+  }
+
+  try {
+    await api('/api/book-status', { id });
+    toast('تم إلغاء الحجز');
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function addCon() {
+  try {
+    await api('/api/console', {
+      label: $('cLab').value,
+      model: $('cMod').value,
+      serial: $('cSer').value,
+      price_hour: $('cPh').value,
+      price_night: $('cPn').value,
+      price_day: $('cPd').value,
+      manetas_count: Number($('cMan').value || 2),
+      games_list: $('cGames').value,
+      image_url: conImg
+    });
+
+    toast('تمت إضافة الجهاز');
+
+    $('cLab').value = '';
+    $('cSer').value = '';
+    $('cGames').value = '';
+    conImg = '';
+    $('cImgPrev').style.display = 'none';
+
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function addStaff() {
+  try {
+    await api('/api/staff', {
+      first_name: $('sFn').value,
+      last_name: $('sLn').value,
+      phone: $('sPh').value,
+      pin: $('sPin').value
+    });
+
+    toast('تمت إضافة المسؤول');
+
+    $('sFn').value = '';
+    $('sLn').value = '';
+    $('sPh').value = '';
+    $('sPin').value = '';
+
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function toggleStaff(id) {
+  try {
+    await api('/api/staff', { toggle_id: id });
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function addBl() {
+  try {
+    await api('/api/blacklist', {
+      phone: $('bPhone').value.trim(),
+      customer_name: $('bName').value.trim(),
+      reason: $('bReas').value.trim()
+    });
+
+    toast('تمت الإضافة إلى القائمة السوداء');
+
+    $('bPhone').value = '';
+    $('bName').value = '';
+    $('bReas').value = '';
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function resetReferral() {
+  const phone = $('refResetPhone').value.trim();
+
+  if (!phone) {
+    toast('أدخل رقم الفائز للتصفير');
+    return;
+  }
+
+  if (!confirm('تصفير نقاط وإلغاء خصم هذا الرقم؟')) {
+    return;
+  }
+
+  try {
+    await api('/api/referral/reset', { phone });
+    toast('تم تصفير النقاط وإلغاء الخصم');
+    $('refResetPhone').value = '';
+    load();
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+if (tok) {
+  start();
+}
+</script>
+</body>
+</html>
