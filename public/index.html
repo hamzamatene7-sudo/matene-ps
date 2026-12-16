@@ -3,60 +3,101 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>matene PlayStation — ثنية الحد</title>
+  <title>matene — كراء PlayStation &amp; Xbox في ثنية الحد</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
+    :root{
+      --bg:#070b12; --bg2:#0b1220; --card:#101a2c; --card2:#0d1524; --line:#1e2d44; --line2:#263850;
+      --gold:#d4a94e; --gold2:#f0cd7e; --blue:#38bdf8; --green:#22c55e; --red:#ef4444;
+      --txt:#f1f5f9; --mut:#94a3b8; --mut2:#cbd5e1;
+    }
     *{box-sizing:border-box}
-    body{margin:0;padding:14px;background:#090d14;color:#f1f5f9;font-family:system-ui,-apple-system,Tahoma,sans-serif}
-    .wrap{max-width:480px;margin:auto}
-    .header{text-align:center;padding:8px 0}
-    .brand{font-size:22px;font-weight:900;color:#38bdf8}
-    .sub{font-size:13px;color:#94a3b8;margin-top:4px}
-    .strip{background:#111926;border:1px solid #1e2d42;border-radius:12px;padding:10px;text-align:center;font-size:13px;color:#cbd5e1;margin:10px 0 14px}
-    .sec-title{font-size:16px;font-weight:800;color:#e2e8f0;margin:0 0 10px}
-    .card{background:#111926;border:1px solid #1e2d42;border-radius:16px;padding:14px;margin-bottom:14px}
-    .dev{display:flex;gap:12px;background:#0d1420;border:1px solid #1e2d42;border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
-    .dev.sel{border:2px solid #22c55e;background:#0e1f1c}
-    .dev.busy{border-color:#7f1d1d;background:#1a1116}
-    .dev-img{width:82px;height:104px;border-radius:10px;background:#070b11;border:1px solid #1e2d42;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:3px}
-    .dev-img img{width:82px;height:104px;object-fit:contain;display:block}
-    .dev-img .fallback{font-size:32px;line-height:1}
+    body{margin:0;padding:0;background:radial-gradient(1200px 500px at 50% -100px,#12203a 0%,var(--bg) 60%);color:var(--txt);font-family:'Cairo',system-ui,Tahoma,sans-serif;line-height:1.6}
+    .wrap{max-width:520px;margin:auto;padding:0 14px 40px}
+    header.top{background:linear-gradient(180deg,rgba(13,21,36,.98),rgba(13,21,36,.88));backdrop-filter:blur(8px);border-bottom:1px solid var(--line2);position:sticky;top:0;z-index:50;margin:0 -14px 16px;padding:10px 14px 0}
+    .top-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .brand{display:flex;align-items:center;gap:8px}
+    .brand .logo{font-size:24px}
+    .brand h1{margin:0;font-size:19px;font-weight:900;color:var(--gold2);letter-spacing:.5px}
+    .brand small{display:block;font-size:10.5px;color:var(--mut);font-weight:600}
+    .verified{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(90deg,#123857,#0e2a45);border:1px solid var(--blue);color:#7dd3fc;font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:20px;white-space:nowrap}
+    .quicknav{display:flex;gap:8px;margin-top:10px;padding-bottom:10px;overflow-x:auto}
+    .quicknav a{flex:1;text-align:center;text-decoration:none;font:inherit;font-size:12.5px;font-weight:800;color:var(--mut2);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:9px 6px;transition:.2s;white-space:nowrap}
+    .quicknav a:hover{border-color:var(--gold);color:var(--gold2);transform:translateY(-1px)}
+    .quicknav a.here{background:linear-gradient(90deg,#1d2a1a,#152312);border-color:var(--green);color:#86efac}
+    .hero{background:linear-gradient(135deg,#132441,#0c1526);border:1px solid var(--line2);border-radius:18px;padding:16px;text-align:center;margin-bottom:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .hero h2{margin:0 0 4px;font-size:17px;font-weight:900;color:#fff}
+    .hero p{margin:0;font-size:12.5px;color:var(--mut)}
+    .sec-title{font-size:16px;font-weight:900;color:var(--gold2);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+    .sec-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+    .card{background:linear-gradient(180deg,var(--card),var(--card2));border:1px solid var(--line2);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+    .dev{display:flex;gap:12px;background:linear-gradient(180deg,#101a2c,#0c1422);border:1px solid var(--line2);border-radius:16px;padding:13px;margin-bottom:10px;cursor:pointer;transition:.2s;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+    .dev:hover{transform:translateY(-2px);border-color:#33507a}
+    .dev.sel{border:2px solid var(--green);background:#0e1f1c}
+    .dev.busy{border-color:#5f1d1d}
+    .dev-img{width:86px;height:108px;border-radius:12px;background:#070b11;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;padding:4px}
+    .dev-img img{width:100%;height:100%;object-fit:contain;display:block}
+    .dev-img .fallback{font-size:34px;line-height:1}
     .dev-body{flex:1;min-width:0}
     .dev-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
     .dev-name{font-size:15px;font-weight:800;color:#fff}
-    .badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+    .badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
     .b-ok{background:#14532d;color:#86efac}
     .b-no{background:#7f1d1d;color:#fca5a5}
-    .prices{font-size:12px;color:#94a3b8;margin-top:5px}
-    .inc{font-size:12px;color:#cbd5e1;margin-top:4px}
-    .pick-btn{width:100%;margin-top:8px;padding:7px;border-radius:9px;border:1px solid #263850;background:#152030;color:#cbd5e1;font-size:13px;font-weight:700;cursor:pointer}
-    .dev.sel .pick-btn{background:#153e2e;border-color:#22c55e;color:#86efac}
-    label{display:block;font-size:13px;color:#cbd5e1;margin:10px 0 5px;font-weight:600}
-    input,select{width:100%;padding:11px 12px;border-radius:10px;background:#090d14;color:#fff;border:1px solid #1e2d42;font:inherit;font-size:14px}
+    .prices{font-size:12px;color:var(--mut);margin-top:5px}
+    .inc{font-size:12px;color:var(--mut2);margin-top:4px}
+    .pick-btn{width:100%;margin-top:8px;padding:7px;border-radius:10px;border:1px solid #263850;background:#152030;color:var(--mut2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
+    .dev.sel .pick-btn{background:#153e2e;border-color:var(--green);color:#86efac}
+    .countdown{margin-top:10px;background:linear-gradient(90deg,#23120f,#1a0d0c);border:1px solid #7f1d1d;border-radius:12px;padding:8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .countdown .cd-label{font-size:11.5px;font-weight:800;color:#fca5a5}
+    .countdown .cd-time{font-size:19px;font-weight:900;color:#fecaca;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:1px}
+    .countdown .cd-sub{font-size:10.5px;color:#f8b4b4;font-weight:600}
+    label{display:block;font-size:13px;color:var(--mut2);margin:10px 0 5px;font-weight:700}
+    input,select{width:100%;padding:11px 12px;border-radius:12px;background:#090d14;color:#fff;border:1px solid var(--line2);font:inherit;font-size:14px}
+    input:focus,select:focus{outline:none;border-color:var(--gold)}
     .row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-    .mode{padding:11px 8px;border-radius:10px;border:1px solid #1e2d42;background:#090d14;color:#94a3b8;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
-    .mode.on{background:#122b26;border-color:#22c55e;color:#86efac}
-    .gps-btn{width:100%;padding:10px;border-radius:10px;border:1px solid #263850;background:#131f2e;color:#38bdf8;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px}
-    #map{height:165px;border-radius:12px;border:1px solid #1e2d42}
-    .cta{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:linear-gradient(90deg,#10b981,#22c55e);color:#042419;font:inherit;font-size:15px;font-weight:900;cursor:pointer}
-    .warn{background:#7f1d1d;color:#fecaca;padding:8px 10px;border-radius:9px;font-size:12px;margin-top:6px;display:none}
+    .mode{padding:11px 8px;border-radius:12px;border:1px solid var(--line2);background:#090d14;color:var(--mut);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:.2s}
+    .mode.on{background:#122b26;border-color:var(--green);color:#86efac}
+    .gps-btn{width:100%;padding:10px;border-radius:12px;border:1px solid #263850;background:#131f2e;color:var(--blue);font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin-bottom:8px;transition:.2s}
+    .gps-btn:hover{border-color:var(--blue)}
+    #map{height:170px;border-radius:12px;border:1px solid var(--line2)}
+    .cta{width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:linear-gradient(90deg,var(--gold),var(--gold2));color:#231803;font:inherit;font-size:15px;font-weight:900;cursor:pointer;transition:.2s;box-shadow:0 6px 18px rgba(212,169,78,.25)}
+    .cta:hover{filter:brightness(1.07)}
+    .cta:disabled{cursor:not-allowed;filter:grayscale(.6)}
+    .warn{background:#7f1d1d;color:#fecaca;padding:8px 10px;border-radius:10px;font-size:12px;margin-top:6px;display:none}
     #resBox{margin-top:10px;font-size:14px;text-align:center}
-    .cta:disabled{cursor:not-allowed}
+    footer{margin-top:26px;text-align:center;font-size:11.5px;color:var(--mut)}
+    footer b{color:var(--gold2)}
   </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="header">
-    <div class="brand">🎮 matene PlayStation</div>
-    <div class="sub">ثنية الحد — اختر جهازك واطلب التوصيل لدارك</div>
+  <header class="top">
+    <div class="top-row">
+      <div class="brand">
+        <span class="logo">🎮</span>
+        <div><h1>matene</h1><small>الخدمات الذكية في ثنية الحد</small></div>
+      </div>
+      <span class="verified">✔ منصة رسمية موثّقة</span>
+    </div>
+    <nav class="quicknav">
+      <a class="here" href="/">🛒 كراء الألعاب (PS &amp; Xbox)</a>
+      <a href="https://thenia-delivery-v2.hamzamatene7.workers.dev" target="_blank" rel="noopener">🚚 التوصيل السريع (Livraison)</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h2>🕹️ كراء أجهزة PlayStation &amp; Xbox</h2>
+    <p>اختر جهازك، صوّر بطاقتك الوطنية، واطلب التوصيل لدارك — للبالغين +18 سنة فقط.</p>
   </div>
-  <div class="strip">🚚 توصيل سريع لباب المنزل في ثنية الحد | للبالغين +18 سنة فقط</div>
 
   <div class="sec-title">🕹️ الأجهزة المتوفرة للكراء</div>
   <div id="list">جارٍ تحميل الأجهزة...</div>
 
-  <div class="sec-title" style="margin-top:16px">📝 طلب كراء وتوصيل</div>
+  <div class="sec-title" style="margin-top:18px">📝 طلب كراء وتوصيل</div>
   <div class="card">
     <div class="row">
       <div><label for="cFirstName">الاسم</label><input id="cFirstName" autocomplete="given-name" placeholder="الاسم"></div>
@@ -67,10 +108,10 @@
       <div><label>تاريخ الميلاد (+18 سنة)</label><input id="cDob" type="date" onchange="checkAge()"></div>
     </div>
     <div id="ageWarn" class="warn">🚫 عذراً: الكراء ممنوع لأقل من 18 سنة (قاصر).</div>
-    <label for="readIdImg">📷 تصوير بطاقة التعريف الوطنية (إلزامي)</label>
+    <label for="readIdImg">🪪 تصوير بطاقة التعريف الوطنية (إلزامي)</label>
     <input id="readIdImg" type="file" accept="image/*" capture="environment" required onchange="readIdImg(this)">
-    <small style="display:block;color:#94a3b8;margin-top:5px;font-size:12px">صوّر بطاقة التعريف بوضوح. سيتم ضغط الصورة تلقائياً قبل إرسال الطلب.</small>
-    <img id="idCardPreview" alt="معاينة صورة بطاقة التعريف" style="display:none;width:100%;max-width:320px;max-height:240px;object-fit:contain;margin-top:10px;border-radius:12px;border:1px solid #1e2d42;background:#090d14">
+    <small style="display:block;color:var(--mut);margin-top:5px;font-size:12px">صوّر بطاقة التعريف بوضوح. سيتم ضغط الصورة تلقائياً قبل إرسال الطلب.</small>
+    <img id="idCardPreview" alt="معاينة صورة بطاقة التعريف" style="display:none;width:100%;max-width:320px;max-height:240px;object-fit:contain;margin-top:10px;border-radius:12px;border:1px solid var(--line2);background:#090d14">
     <label>طريقة الاستلام</label>
     <div class="row">
       <button type="button" id="tDel" class="mode on" onclick="setMode('driver')">🚚 توصيل للمنزل (مع السائق)</button>
@@ -86,10 +127,12 @@
     <button id="btnSend" class="cta" onclick="sendBook()">تأكيد طلب الكراء والتوصيل 🎮</button>
     <div id="resBox"></div>
   </div>
+
+  <footer>منصة <b>matene</b> — الخدمات الذكية في ثنية الحد<br>قسم كراء الألعاب مرتبط مباشرة مع خدمة التوصيل السريع (Livraison).</footer>
 </div>
 <script>
 const $ = id => document.getElementById(id);
-let list = [], selId = null, mode = 'driver', lat = null, lng = null, map, marker, idCardImg = null;
+let list = [], selId = null, mode = 'driver', lat = null, lng = null, map, marker, idCardImg = null, showTwoHours = true;
 
 function initMap(){
   map=L.map('map').setView([35.8711,2.0281],14);
@@ -161,8 +204,9 @@ function checkAge(){
   $('btnSend').style.opacity=m?'.45':'1';
   return!m;
 }
-function imageForModel(model){
-  const m=String(model||'').toUpperCase().replace(/[\s_-]/g,'');
+function imageFor(c){
+  if(c.image_url)return c.image_url;
+  const m=String(c.model||'').toUpperCase().replace(/[\s_-]/g,'');
   if(m.includes('PS5')||m.includes('PLAYSTATION5')||m==='5')
     return 'https://commons.wikimedia.org/wiki/Special:FilePath/PlayStation%205.jpg';
   if(m.includes('PS4')||m.includes('PLAYSTATION4')||m==='4')
@@ -175,40 +219,61 @@ function imageForModel(model){
     return 'https://commons.wikimedia.org/wiki/Special:FilePath/Xbox-console.jpg';
   return '';
 }
+function tick(){
+  document.querySelectorAll('[data-due]').forEach(el=>{
+    const due=Number(el.dataset.due)*1000-Date.now();
+    if(due<=0){el.querySelector('.cd-time').textContent='00:00:00';el.querySelector('.cd-sub').textContent='الجهاز في طريقه للرجوع';return}
+    const s=Math.floor(due/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60,p=n=>String(n).padStart(2,'0');
+    el.querySelector('.cd-time').textContent=`${p(h)}:${p(m)}:${p(sec)}`;
+    el.querySelector('.cd-sub').textContent=h>0?`أي ${h} ساعة و${m} دقيقة`:`أي ${m} دقيقة و${sec} ثانية`;
+  });
+}
+setInterval(tick,1000);
 function render(){
   $('list').innerHTML=list.map(c=>{
     const ok=c.status==='available';
-    const due=c.due_at?new Date(c.due_at*1000).toLocaleTimeString('ar-DZ',{hour:'2-digit',minute:'2-digit'}):'';
-    const img=imageForModel(c.model);
+    const img=imageFor(c);
     const alt=String(c.model||'جهاز ألعاب').replace(/"/g,'&quot;');
     const art=img
       ? `<img src="${img}" alt="${alt}" loading="lazy" onerror="this.onerror=null;this.outerHTML='<span class=&quot;fallback&quot;>🎮</span>'">`
       : `<span class="fallback">🎮</span>`;
+    let cd='';
+    if(!ok&&c.due_at){
+      cd=`<div class="countdown" data-due="${c.due_at}">
+        <div><div class="cd-label">⏳ الوقت المتبقي لعودة الجهاز</div><div class="cd-sub"></div></div>
+        <div class="cd-time">--:--:--</div>
+      </div>`;
+    }
     return `<div class="dev ${selId===c.id?'sel':''} ${ok?'':'busy'}" onclick="pick(${JSON.stringify(c.id)})">
       <div class="dev-img">${art}</div>
       <div class="dev-body">
         <div class="dev-top"><div class="dev-name">${c.label} — Sony ${c.model}</div><span class="badge ${ok?'b-ok':'b-no'}">${ok?'● متاح الآن':'● محجوز حالياً'}</span></div>
         <div class="prices">${c.price_hour} دج/ساعة • ${c.price_night} دج/ليلة • ${c.price_day} دج/24س</div>
-        <div class="inc">${ok?'يشمل: 2 مانيتات + كامل الكوابل':'يعود حوالي '+due+' (احجز مسبقاً)'}</div>
+        <div class="inc">${ok?'يشمل: 2 مانيتات + كامل الكوابل':'احجز مسبقاً ليصلك فور رجوعه'}</div>
+        ${cd}
         <button type="button" class="pick-btn">${selId===c.id?'✓ تم الاختيار':'اختيار الجهاز'}</button>
       </div>
     </div>`;
-  }).join('')||'<div class="card" style="color:#94a3b8;text-align:center">سيتم عرض الأجهزة المتوفرة قريباً</div>';
+  }).join('')||'<div class="card" style="color:var(--mut);text-align:center">سيتم عرض الأجهزة المتوفرة قريباً</div>';
+  tick();
   const c=list.find(x=>String(x.id)===String(selId));
   if(c){
-    $('cDur').innerHTML=
-      `<option value="ساعتين|${Number(c.price_hour)*2}">ساعتين (${Number(c.price_hour)*2} دج)</option>`+
-      `<option value="ليلة كاملة|${Number(c.price_night)}" selected>ليلة كاملة (${Number(c.price_night)} دج)</option>`+
-      `<option value="24 ساعة|${Number(c.price_day)}">24 ساعة (${Number(c.price_day)} دج)</option>`;
+    let opts='';
+    if(showTwoHours)opts+=`<option value="ساعتين|${Number(c.price_hour)*2}">ساعتين (${Number(c.price_hour)*2} دج)</option>`;
+    opts+=`<option value="ليلة كاملة|${Number(c.price_night)}" selected>ليلة كاملة (${Number(c.price_night)} دج)</option>`;
+    opts+=`<option value="24 ساعة|${Number(c.price_day)}">24 ساعة (${Number(c.price_day)} دج)</option>`;
+    $('cDur').innerHTML=opts;
   }else $('cDur').innerHTML='<option value="">اختر جهازاً أولاً</option>';
 }
 function pick(id){selId=id;render()}
 async function load(){
   const d=await fetch('/api/public/consoles').then(r=>r.json()).catch(()=>({}));
   list=d.consoles||[];
+  if(d.settings&&'show_two_hours'in d.settings)showTwoHours=!!d.settings.show_two_hours;
   if(!selId&&list.length)selId=(list.find(x=>x.status==='available')||list[0]).id;
   render();
 }
+setInterval(load,60000);
 async function sendBook(){
   if(!checkAge()){$('ageWarn').style.display='block';return}
   if(!$('readIdImg').files||!$('readIdImg').files[0]||!idCardImg){
@@ -219,7 +284,7 @@ async function sendBook(){
   if(!$('cFirstName').value.trim()||!$('cLastName').value.trim()||!$('cPhone').value.trim()||!$('cDob').value){
     $('resBox').innerHTML='<span style="color:#fca5a5">يرجى إكمال الاسم واللقب ورقم الهاتف وتاريخ الميلاد.</span>';return;
   }
-  if(!selId){$('resBox').innerHTML='<span style="color:#fca5a5">يرجى اختيار جهاز أولاً</span>';return}
+  if(!selId){$('resBox').innerHTML='<span style="color:#fca5a5">يرجى اختيار جهازاً أولاً</span>';return}
   const[dur,pr]=($('cDur').value||'ليلة كاملة|1000').split('|');
   const d=await fetch('/api/public/book',{
     method:'POST',
@@ -240,7 +305,7 @@ async function sendBook(){
     })
   }).then(r=>r.json()).catch(()=>({}));
   if(!d.ok){$('resBox').innerHTML=`<span style="color:#fca5a5">${d.error||'حدث خطأ في إرسال الطلب'}</span>`;return}
-  $('resBox').innerHTML=`<div style="background:#14532d;color:#bbf7d0;padding:12px;border-radius:12px">✅ تم إرسال طلبك! كود الحجز: <b>${d.code}</b> — سنتواصل معك فوراً.</div>`;
+  $('resBox').innerHTML=`<div style="background:#14532d;color:#bbf7d0;padding:12px;border-radius:12px">✅ تم إرسال طلبك! كود الحجز: <b>${d.code}</b> — سنتواصل معك فوراً. (ينتهي صلاحية التأكيد بعد ساعة)</div>`;
 }
 initMap();
 load();
